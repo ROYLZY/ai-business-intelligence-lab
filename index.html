@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Roy Liu 的商业智能作品集，展示可操作、可解释、可复算的战略与增长决策模型。">
+  <meta name="theme-color" content="#0d1421">
+  <link rel="icon" href="data:,">
+  <title>AI Business Intelligence Lab · Roy Liu</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="links.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./">Roy Liu<span> / Lab</span></a>
+      <nav aria-label="作品集导航">
+        <a href="#project">代表作品</a>
+        <a href="https://github.com/ROYLZY" rel="me">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro" aria-labelledby="lab-title">
+      <h1 id="lab-title">AI Business<br class="title-break"> Intelligence Lab</h1>
+      <p>Roy Liu 的商业智能与战略决策作品集。用可交互的模型拆解经营问题、比较策略，并保留决策依据。</p>
+    </section>
+
+    <article class="project" id="project" aria-labelledby="project-title">
+      <div class="project-copy">
+        <p class="category">营销增长</p>
+        <h2 id="project-title">全域策略<br class="project-break">营销沙盘</h2>
+        <p class="question">预算相同，换一种打法会怎样？</p>
+        <p class="description">给多条品线分配预算与承接容量，比较三种获客策略在基准和压力情景下的成交与效率。每次推演都可以导出和复算。</p>
+        <div class="actions">
+          <a class="primary" href="../marketing-strategy-sandbox/">打开交互演示</a>
+          <a class="secondary" data-method href="../marketing-strategy-sandbox/#decision">看模型方法</a>
+        </div>
+        <a class="source" data-public-source href="https://github.com/ROYLZY/marketing-strategy-sandbox" hidden>查看 GitHub 源码</a>
+      </div>
+      <figure class="project-preview">
+        <a href="../marketing-strategy-sandbox/" aria-label="打开全域策略营销沙盘">
+          <img src="assets/sandbox.webp" width="1200" height="900"
+            alt="沙盘的深色工作台，左侧为预算和策略控制，右侧为基准与压力曲线，下方对照经营指标">
+        </a>
+        <figcaption><span>产品实装</span><span>交互演示 · 合成数据</span></figcaption>
+      </figure>
+    </article>
+
+    <section class="example" aria-labelledby="example-title">
+      <div>
+        <h2 id="example-title">试一次预算调整</h2>
+        <p>在默认组合中，将参考预算从 30 万元降至 22.5 万元，模型推荐由「覆盖优先」转为「均衡增长」。打开演示点选 75% 即可复现。</p>
+      </div>
+      <dl>
+        <div><dt>¥300,000</dt><dd>覆盖优先</dd></div>
+        <div><dt>¥225,000</dt><dd>均衡增长</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <span>Roy Liu</span>
+    <a href="#lab-title">回到顶部</a>
+  </footer>
+</body>
+</html>

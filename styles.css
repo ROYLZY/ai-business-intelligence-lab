@@ -1,0 +1,74 @@
+:root {
+  color-scheme: dark;
+  font: 15px/1.65 "Helvetica Neue", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: #eef3fa;
+  background: #0d1421;
+  --ink: #eef3fa;
+  --muted: #a9b7c9;
+  --line: #2b394d;
+  --accent: #a2e2e1;
+  font-variant-numeric: tabular-nums;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 300px; }
+h1, h2, p, figure, dl, dd { margin: 0; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+a[hidden] { display: none; }
+::selection { background: #35606e; color: white; }
+.wrap { max-width: 1256px; margin-inline: auto; padding-inline: 26px; }
+.site-header { border-bottom: 1px solid var(--line); }
+.header-inner { display: flex; justify-content: space-between; gap: 16px; min-height: 66px; align-items: center; }
+.brand { font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.brand span { color: var(--muted); font-weight: 450; }
+nav { display: flex; gap: 25px; align-items: center; color: var(--muted); font-size: 13px; }
+nav a:hover, .site-footer a:hover { color: var(--accent); }
+.intro { padding: clamp(40px, 7vw, 84px) 0 clamp(31px, 5vw, 61px); }
+.intro h1 { font-size: clamp(42px, 6.4vw, 88px); font-weight: 675; line-height: .97; letter-spacing: -.038em; }
+.intro p { max-width: 39em; margin-top: 22px; font-size: clamp(15px, 1.55vw, 19px); color: var(--muted); }
+.project {
+  display: grid; grid-template-columns: minmax(230px, .63fr) minmax(0, 1.22fr); gap: 26px; align-items: center;
+  background: #151f30; border: 1px solid #304058; border-radius: 15px; padding: 20px; scroll-margin-top: 24px;
+}
+.project-copy { padding: clamp(4px, 1.8vw, 28px); }
+.category { color: var(--accent); font-weight: 620; font-size: 13px; margin-bottom: 12px; }
+.project h2 { font-size: clamp(30px, 3.7vw, 53px); line-height: 1.15; letter-spacing: -.035em; }
+.question { margin-top: 18px; font-size: 16px; font-weight: 620; }
+.description { margin-top: 7px; color: var(--muted); line-height: 1.76; font-size: 14px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px; }
+.actions a { padding: 9px 14px; border: 1px solid #496078; border-radius: 7px; font-size: 13px; font-weight: 650; }
+.actions .primary { color: #122531; background: var(--accent); border-color: var(--accent); }
+.actions .primary:hover { background: #c3f2ef; }
+.actions .secondary:hover { border-color: var(--accent); }
+.source { display: inline-block; color: var(--muted); font-size: 13px; margin-top: 12px; text-decoration: underline; text-underline-offset: 4px; }
+.project-preview { min-width: 0; }
+.project-preview a { display: block; border: 1px solid #3a4c63; border-radius: 9px; overflow: hidden; }
+.project-preview a:hover { border-color: #75aeb8; }
+.project-preview img { display: block; width: 100%; height: auto; }
+.project-preview figcaption { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+.example { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 25px; margin-top: 30px; padding: 22px 0 31px; border-bottom: 1px solid var(--line); }
+.example h2 { font-size: 20px; letter-spacing: -.02em; }
+.example p { max-width: 41em; color: var(--muted); margin-top: 5px; font-size: 14px; }
+.example dl { display: flex; gap: 20px; }
+.example dl div { border-left: 1px solid #4b6477; padding-left: 12px; text-align: left; }
+.example dt { color: var(--accent); font-size: 17px; font-weight: 680; }
+.example dd { color: var(--muted); font-size: 12px; }
+.site-footer { color: var(--muted); display: flex; justify-content: space-between; gap: 16px; padding-block: 21px 37px; font-size: 13px; }
+@media (max-width: 800px) {
+  .wrap { padding-inline: 19px; }
+  .project { gap: 15px; padding: 14px; }
+  .project-copy { padding: 4px; }
+}
+@media (max-width: 660px) {
+  .wrap { padding-inline: 14px; }
+  .header-inner { min-height: 54px; }
+  nav { gap: 14px; }
+  .intro { padding-top: 39px; }
+  .intro h1 { font-size: clamp(39px, 10vw, 58px); }
+  .intro p { margin-top: 15px; }
+  .project { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .project-break { display: none; }
+  .question { margin-top: 13px; }
+  .actions { margin-top: 16px; }
+  .example { grid-template-columns: 1fr; gap: 14px; margin-top: 20px; }
+}
