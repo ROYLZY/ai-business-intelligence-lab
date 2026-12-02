@@ -30,6 +30,7 @@ nav a:hover, .site-footer a:hover { color: var(--accent); }
   display: grid; grid-template-columns: minmax(230px, .63fr) minmax(0, 1.22fr); gap: 26px; align-items: center;
   background: #151f30; border: 1px solid #304058; border-radius: 15px; padding: 20px; scroll-margin-top: 24px;
 }
+.project-following { margin-top: clamp(24px, 4vw, 44px); }
 .project-copy { padding: clamp(4px, 1.8vw, 28px); }
 .category { color: var(--accent); font-weight: 620; font-size: 13px; margin-bottom: 12px; }
 .project h2 { font-size: clamp(30px, 3.7vw, 53px); line-height: 1.15; letter-spacing: -.035em; }
