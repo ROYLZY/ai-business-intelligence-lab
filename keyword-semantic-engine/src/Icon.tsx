@@ -14,6 +14,7 @@ const paths = {
   list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   search: 'm15.5 15.5 4 4M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z',
   check: 'm5 12 5 5L20 7',
+  spark: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z',
 } as const;
 
 export function Icon({ name, size = 17 }: { name: keyof typeof paths; size?: number }) {

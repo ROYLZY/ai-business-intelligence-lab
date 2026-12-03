@@ -1,30 +1,39 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { AiLexiconDialog } from './AiLexiconDialog';
+import { COLLOQUIAL_DEMO } from './ai-snapshot';
 import { DEMO, TEMPLATES } from './demo';
 import { Graph } from './Graph';
 import { Icon } from './Icon';
 import { MAX_SKUS, readSheets, saveCsv } from './import-data';
-import { analyze } from './semantics';
-import { DIMENSIONS, SLOTS, SLOT_NAMES, STATUS_LABELS } from './types';
-import type { Analysis, Evidence, Inputs, Match, Sku, Status } from './types';
+import { summarizeDiff } from './lexicon';
+import { analyze, collectGapKeywords } from './semantics';
 import { SkuLookupDialog } from './SkuLookupDialog';
+import { DIMENSIONS, SLOTS, SLOT_NAMES, STATUS_LABELS } from './types';
+import type { Analysis, Evidence, Inputs, LexiconPatch, Match, Sku, Slot, Status } from './types';
 import { UploadDialog } from './UploadDialog';
 import type { PendingUpload, SavedImport } from './UploadDialog';
-import type { Slot } from './types';
 
-const DEMO_RESULTS = analyze(DEMO);
+const DEMO_BASE = analyze(DEMO);
+const COLLOQUIAL_BASE = analyze(COLLOQUIAL_DEMO);
 const STATUS: Status[] = ['core', 'review', 'excluded'];
 const money = (amount: number | null) => amount === null ? '价格待补' : '¥' + amount.toLocaleString('zh-CN');
 const stateLabel = { match: '已匹配', review: '待核验', conflict: '有冲突', absent: '未表达' };
 
-function UploadCard({ slot, imported, demo, busy, onFile, onLookup }: { slot: Slot; imported?: SavedImport;
-  demo: boolean; busy: boolean; onFile: (slot: Slot, file: File) => void; onLookup: () => void }) {
+type DataMode = 'demo' | 'colloquial' | 'local';
+
+function UploadCard({ slot, imported, mode, busy, onFile, onLookup }: {
+  slot: Slot; imported?: SavedImport; mode: DataMode; busy: boolean;
+  onFile: (slot: Slot, file: File) => void; onLookup: () => void;
+}) {
   const picker = useRef<HTMLInputElement>(null);
-  const count = demo ? DEMO[slot].length : imported?.summary.records.length;
+  const preset = mode === 'colloquial' ? COLLOQUIAL_DEMO : DEMO;
+  const count = mode === 'local' ? imported?.summary.records.length : preset[slot].length;
+  const subtitle = mode === 'demo' ? '合成样例' : mode === 'colloquial' ? '3C 口语样本' : imported?.name || '等待读入文件';
   return <section className="source-card">
     <div className="source-top">
       <div className="file-icon"><Icon name="file" size={18} /></div>
       <div className="source-name"><h3>{SLOT_NAMES[slot]}</h3>
-        <p title={!demo ? imported?.name : undefined}>{demo ? '合成样例' : imported?.name || '等待读入文件'}</p></div>
+        <p title={mode === 'local' ? imported?.name : undefined}>{subtitle}</p></div>
       {count !== undefined && <span className="source-count">{count}</span>}
     </div>
     {slot === 'sku' && <button className="quiet-button lookup-trigger" onClick={onLookup}>
@@ -38,7 +47,7 @@ function UploadCard({ slot, imported, demo, busy, onFile, onLookup }: { slot: Sl
           if (file) onFile(slot, file);
         }} />
       <button className="quiet-button" disabled={busy} onClick={() => picker.current?.click()}>
-        <Icon name="upload" size={14} />{busy ? '读取中' : imported && !demo ? '更换' : '上传'}
+        <Icon name="upload" size={14} />{busy ? '读取中' : imported && mode === 'local' ? '更换' : '上传'}
       </button>
       <button className="quiet-button" aria-label={'下载' + SLOT_NAMES[slot] + '模板'}
         onClick={() => saveCsv(SLOT_NAMES[slot] + '模板.csv', TEMPLATES[slot])}>模板</button>
@@ -70,14 +79,18 @@ function Inspector({ row }: { row: Match | undefined }) {
         <h3>{row.keyword}</h3>
         <div className="score-line"><strong>{row.score}<span> / 100</span></strong><span>语义适配分</span></div>
         <p>{row.reason}</p>
+        {row.aiCategoryTerms && row.aiCategoryTerms.length > 0 && <p className="ai-note">
+          <span className="ai-badge">AI 词条</span>品类命中：{row.aiCategoryTerms.join('、')}
+        </p>}
       </div>
       <div className="dimension-list">
         {row.dimensions.map(item => {
           const dimension = DIMENSIONS.find(entry => entry.key === item.dimension)!;
           return <div className="dimension" key={item.dimension}>
             <div className="dimension-heading"><span className="swatch" style={{ background: dimension.color }} /><strong>{dimension.label}</strong>
+              {item.aiTerms && item.aiTerms.length > 0 && <span className="ai-badge" title={'已采纳 AI 补充词条：' + item.aiTerms.join('、')}>AI 词条</span>}
               <span className={'dimension-state ' + item.status}>{stateLabel[item.status]}</span><span className="fraction">{item.points}/{dimension.weight}</span></div>
-            {item.term && <p className="dimension-term">{item.term}</p>}
+            {item.term && <p className="dimension-term">{item.term}{item.aiTerms?.length ? `（${item.aiTerms.join('、')}）` : ''}</p>}
             <p>{item.reason}</p>
           </div>;
         })}
@@ -119,14 +132,17 @@ function SkuRail({ items, active, result, onSelect }: { items: Sku[]; active: st
 }
 
 export function App() {
-  const [mode, setMode] = useState<'demo' | 'local'>('demo');
+  const [mode, setMode] = useState<DataMode>('demo');
   const [imports, setImports] = useState<Partial<Record<Slot, SavedImport>>>({});
   const [lookupOpen, setLookupOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [patch, setPatch] = useState<LexiconPatch | null>(null);
   const [pending, setPending] = useState<PendingUpload | null>(null);
   const [reading, setReading] = useState<Slot | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState(false);
   const [running, setRunning] = useState(false);
+  const [localBaseResult, setLocalBaseResult] = useState<Analysis | null>(null);
   const [localResult, setLocalResult] = useState<Analysis | null>(null);
   const [skuId, setSkuId] = useState('');
   const [status, setStatus] = useState<Status>('core');
@@ -136,16 +152,37 @@ export function App() {
   const [top, setTop] = useState(10);
   const readId = useRef(0);
   const worker = useRef<Worker | null>(null);
-  const demo = mode === 'demo';
-  const analysis = demo ? DEMO_RESULTS : localResult;
+
   const localSkus = (imports.sku?.summary.records ?? []) as Sku[];
-  const skus = demo ? DEMO.sku : localSkus;
+  const ready = SLOTS.every(slot => (imports[slot]?.summary.records.length ?? 0) > 0);
+  const currentInputs = useMemo<Inputs | null>(() => {
+    if (mode === 'demo') return DEMO;
+    if (mode === 'colloquial') return COLLOQUIAL_DEMO;
+    if (!ready) return null;
+    return {
+      commerce: imports.commerce!.summary.records as Evidence[],
+      ads: imports.ads!.summary.records as Evidence[],
+      sku: imports.sku!.summary.records as Sku[],
+    };
+  }, [mode, ready, imports]);
+
+  const baseAnalysis = mode === 'demo' ? DEMO_BASE : mode === 'colloquial' ? COLLOQUIAL_BASE : localBaseResult;
+  const patchedBuiltIn = useMemo(() => {
+    if (mode === 'local') return null;
+    if (!patch?.entries.length) return baseAnalysis;
+    return analyze(mode === 'colloquial' ? COLLOQUIAL_DEMO : DEMO, patch);
+  }, [mode, patch, baseAnalysis]);
+
+  const analysis = mode === 'local' ? localResult : patchedBuiltIn;
+  const diff = useMemo(() => (patch?.entries.length && baseAnalysis && analysis ? summarizeDiff(baseAnalysis, analysis) : null), [patch, baseAnalysis, analysis]);
+  const gapKeywords = useMemo(() => (currentInputs && baseAnalysis ? collectGapKeywords(currentInputs, baseAnalysis) : []), [currentInputs, baseAnalysis]);
+
+  const skus = mode === 'local' ? localSkus : (mode === 'colloquial' ? COLLOQUIAL_DEMO.sku : DEMO.sku);
   const activeSku = skus.find(item => item.id === skuId) ?? skus[0];
   const result = analysis?.bySku.find(item => item.sku.id === activeSku?.id);
   const resultsOfStatus = result?.rows[status] ?? [];
   const visible = resultsOfStatus.filter(row => !filter || row.keyword.toLowerCase().includes(filter.trim().toLowerCase())).slice(0, top);
   const current = visible.find(row => row.key === selection) ?? visible[0];
-  const ready = SLOTS.every(slot => (imports[slot]?.summary.records.length ?? 0) > 0);
 
   async function chooseFile(slot: Slot, file: File) {
     const transaction = ++readId.current;
@@ -174,6 +211,7 @@ export function App() {
     setImports(inputs => ({ ...inputs, [slot]: imported }));
     setMode('local');
     setError(false);
+    setLocalBaseResult(null);
     setLocalResult(null);
     setPending(null);
     setNotice('已导入 ' + SLOT_NAMES[slot] + ' · ' + imported.summary.records.length + ' 条有效记录。');
@@ -197,7 +235,7 @@ export function App() {
     setLookupOpen(false);
   }
 
-  function runMatch() {
+  function runMatch(overridePatch: LexiconPatch | null | undefined = patch) {
     if (!ready || worker.current) return;
     const input: Inputs = {
       commerce: imports.commerce!.summary.records as Evidence[],
@@ -215,6 +253,8 @@ export function App() {
       next.terminate();
       setRunning(false);
       if (data.result) {
+        if (!overridePatch?.entries.length) setLocalBaseResult(data.result);
+        else if (!localBaseResult) setLocalBaseResult(analyze(input));
         setLocalResult(data.result);
         setStatus('core');
         setSelection('');
@@ -226,30 +266,43 @@ export function App() {
     };
     next.onmessage = event => end(event.data);
     next.onerror = () => end({ error: '匹配线程未启动，请刷新页面重试。' });
-    next.postMessage(input);
+    next.postMessage({ inputs: input, patch: overridePatch ?? null });
+  }
+
+  function handleApplyPatch(nextPatch: LexiconPatch | null) {
+    setPatch(nextPatch);
+    setSelection('');
+    if (mode === 'local' && ready && localResult) {
+      runMatch(nextPatch);
+    }
   }
 
   function exportCore() {
     if (!analysis) return;
     const header = ['SKU ID', '商品名称', '排名', '核心长尾词', '适配分', '来源', '推荐理由',
       ...DIMENSIONS.map(dim => dim.label), '证据行', '数据类型', '规则版本'];
+    const dataLabel = mode === 'demo' ? '合成示例' : mode === 'colloquial' ? '3C 口语样本' : '本地上传';
+    const versionLabel = patch?.entries.length ? '1.1-ai' : '1.0';
     const lines = analysis.bySku.flatMap(item => item.rows.core.slice(0, top).map((row, index) => [
       item.sku.id, item.sku.title, index + 1, row.keyword, row.score, sourceLabel(row), row.reason,
-      ...row.dimensions.map(dim => [stateLabel[dim.status], dim.term, dim.reason].filter(Boolean).join('｜')),
+      ...row.dimensions.map(dim => [stateLabel[dim.status], dim.term, dim.aiTerms?.length ? 'AI:' + dim.aiTerms.join('/') : '', dim.reason].filter(Boolean).join('｜')),
       row.evidence.map(fact => SLOT_NAMES[fact.source] + ' ' + fact.file + '/' + fact.sheet + '/' + fact.row + '行' + (fact.period ? '/' + fact.period : '')).join('；'),
-      demo ? '合成示例' : '本地上传', '1.0',
+      dataLabel, versionLabel,
     ]));
     saveCsv('SKU-核心长尾词-Top' + top + '.csv', [header, ...lines]);
   }
 
   const hasCore = !!analysis?.bySku.some(item => item.counts.core > 0);
+  const patchCount = patch?.entries.length ?? 0;
 
   return <div className="app">
     <header className="header"><div className="wrap header-inner">
       <a className="brand" href="#" aria-label="关键词五维语义决策引擎首页"><span className="lab-mark"><i /><i /></span>
         <span>AI Business Intelligence Lab</span></a>
       <span className="header-name">关键词五维语义决策引擎</span>
-      <span className="header-status"><span className={demo ? 'demo-dot' : 'live-dot'} />{demo ? '合成示例' : '本地数据'}</span>
+      <span className="header-status"><span className={mode === 'local' ? 'live-dot' : 'demo-dot'} />
+        {mode === 'demo' ? '合成示例' : mode === 'colloquial' ? '3C 口语样本' : '本地数据'}
+      </span>
     </div></header>
 
     <main className="wrap">
@@ -257,10 +310,13 @@ export function App() {
         <h1>SKU 长尾词匹配</h1>
         <p>用商智热搜和京准通关键词，为每个 SKU 找到能承接的搜索需求。</p>
       </div><div className="main-actions">
+        <button className={patchCount ? 'button ai-trigger active' : 'button ai-trigger'} onClick={() => setAiOpen(true)}>
+          <Icon name="spark" size={14} />AI 补词典{patchCount > 0 && <span className="badge-count">{patchCount}</span>}
+        </button>
         <button className="button" disabled={!hasCore} onClick={exportCore} title={'导出全部 SKU 的核心词 Top ' + top}>
           <Icon name="download" />导出词包
         </button>
-        <button className="button primary" disabled={demo || !ready || running} onClick={runMatch}>
+        <button className="button primary" disabled={mode !== 'local' || !ready || running} onClick={() => runMatch()}>
           {running ? '匹配中…' : '开始匹配'}<Icon name="arrow" />
         </button>
       </div></section>
@@ -269,11 +325,12 @@ export function App() {
         <aside className="panel input-rail">
           <div className="rail-heading"><h2>数据来源</h2><span>三张表</span></div>
           <div className="segmented source-switch" aria-label="数据模式">
-            <button aria-pressed={demo} onClick={() => { setMode('demo'); setSkuId(''); setStatus('core'); setFilter(''); }}>示例</button>
-            <button aria-pressed={!demo} onClick={() => { setMode('local'); setSkuId(''); setStatus('core'); setFilter(''); }}>本地上传</button>
+            <button aria-pressed={mode === 'demo'} onClick={() => { setMode('demo'); setSkuId(''); setStatus('core'); setFilter(''); }}>示例</button>
+            <button aria-pressed={mode === 'colloquial'} onClick={() => { setMode('colloquial'); setSkuId(''); setStatus('core'); setFilter(''); }}>口语样本</button>
+            <button aria-pressed={mode === 'local'} onClick={() => { setMode('local'); setSkuId(''); setStatus('core'); setFilter(''); }}>本地上传</button>
           </div>
           <div className="source-stack">{SLOTS.map(slot =>
-            <UploadCard key={slot} slot={slot} imported={imports[slot]} demo={demo} busy={reading === slot} onFile={chooseFile} onLookup={() => setLookupOpen(true)} />)}</div>
+            <UploadCard key={slot} slot={slot} imported={imports[slot]} mode={mode} busy={reading === slot} onFile={chooseFile} onLookup={() => setLookupOpen(true)} />)}</div>
           <p className="local-note">支持 XLSX、CSV、TSV。文件留在当前浏览器会话。</p>
           {notice && <p className={error ? 'upload-notice error' : 'upload-notice'} role={error ? 'alert' : 'status'}>{notice}</p>}
           <SkuRail items={skus} active={activeSku?.id} result={analysis} onSelect={id => {
@@ -304,12 +361,24 @@ export function App() {
                 </select>
               </label>
             </div>
+            {patchCount > 0 && diff && <div className="ai-banner" role="status">
+              <span className="ai-banner-text">
+                <span className="ai-badge">AI 词典</span>
+                已采纳 {patchCount} 条（{patch?.model}）· 核心推荐 +{diff.addedCore} · 待核验 -{diff.resolvedReview}
+              </span>
+              <span className="ai-banner-actions">
+                <button className="quiet-button" onClick={() => setAiOpen(true)}>管理词典</button>
+                <button className="quiet-button" onClick={() => handleApplyPatch(null)}>撤回</button>
+              </span>
+            </div>}
             {view === 'list' && <label className="search"><Icon name="search" /><input aria-label="搜索当前清单" placeholder="搜索当前清单" value={filter} onChange={event => setFilter(event.currentTarget.value)} /></label>}
             {visible.length ? view === 'graph'
               ? <Graph key={activeSku?.id} sku={result.sku} rows={visible} selected={current?.key ?? null} onSelect={setSelection} />
               : <MatchList rows={visible} active={current?.key} select={setSelection} />
               : <div className="empty-state"><Icon name="search" size={24} /><h3>当前没有{STATUS_LABELS[status]}词</h3>
-                <p>可切换结果状态，或补充商品的品类、场景与配置。</p></div>}
+                <p>可切换结果状态，或使用 AI 补词典识别口语表达。</p>
+                {status === 'core' && !patchCount && <button className="button" onClick={() => setAiOpen(true)}><Icon name="spark" size={14} />打开 AI 补词典</button>}
+              </div>}
             <div className="canvas-foot">
               <div className="legend">{DIMENSIONS.map(dim => <span key={dim.key}><i style={{ background: dim.color }} />{dim.label}</span>)}</div>
               <div className="run-foot"><span>{analysis?.candidateCount} 条去重候选 · {analysis?.commonCount} 条双来源</span>
@@ -324,11 +393,21 @@ export function App() {
       </div>
       <details className="method"><summary>匹配规则与数据口径</summary>
         <p>先核对品类和型号，再按消费场景 20、价格敏感度 15、品牌偏好 15、配置需求 35、购买意向 15 评分。核心推荐要求有明确长尾限定、分数至少 60，且关键需求可由 SKU 资料承接。</p>
+        <p>AI 语义词典遵循「AI 提议、规则裁决」：Gemini 仅从未识别原词中提取同义别名，经字面存在与实体边界反幻觉校验，再由人工勾选采纳后进入五维规则重算。</p>
         <p>明确品类、配置、品牌或价格冲突随原因列入排除。缺乏佐证归入待核验。两份表的同词合并为候选，源记录、日期和订单字段各自保留。词级投放数据仅用作历史线索。</p>
-        <p>同等适配分时优先双来源。界面各状态最多保留前 25 条；导出包含全部 SKU 各自的核心词 Top N 和源行追溯。</p>
       </details>
     </main>
     {lookupOpen && <SkuLookupDialog existing={localSkus} onClose={() => setLookupOpen(false)} onApply={applyLookups} />}
+    {aiOpen && <AiLexiconDialog
+      mode={mode}
+      skus={skus}
+      gapKeywords={gapKeywords}
+      activePatch={patch}
+      diff={diff}
+      onClose={() => setAiOpen(false)}
+      onApplyPatch={handleApplyPatch}
+      onSwitchToColloquial={() => { setMode('colloquial'); setSkuId(''); setStatus('core'); setSelection(''); setFilter(''); }}
+    />}
     {pending && <UploadDialog key={pending.slot + pending.name} item={pending} cancel={() => setPending(null)} confirm={confirm} />}
   </div>;
 }

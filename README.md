@@ -10,7 +10,7 @@ Roy Liu 的商业智能与战略决策作品集，涵盖多品线营销推演、
 | 关键词五维语义决策引擎 | 商智和京准通词表中，哪些核心长尾词适合不同 SKU？ | [交互演示](https://roylzy.github.io/ai-business-intelligence-lab/demos/keyword-semantic-engine/) · [源码](keyword-semantic-engine/) · [方法](keyword-semantic-engine/docs/methodology.md) |
 | AI 行业趋势洞察引擎 | 行业正在发生什么变化，可能的驱动是什么，企业应优先验证什么？ | [交互演示](https://roylzy.github.io/ai-business-intelligence-lab/industry-intelligence-engine/) · [源码](industry-intelligence-engine/) · [方法](industry-intelligence-engine/docs/methodology.md) |
 
-演示默认加载合成数据。关键词引擎支持在浏览器内导入词表和 SKU 清单。实际京准通 SKU 查询需在本机运行，并单独配置账号与应用授权。
+演示默认加载合成数据。关键词引擎支持在浏览器内导入词表和 SKU 清单，并内置「AI 提议、规则裁决」的 Gemini 词典扩展（本机配置 `GEMINI_API_KEY` 实时调用，线上演示提供预录快照体验）。实际京准通 SKU 查询同样在本机运行，需单独配置账号与应用授权。
 
 行业趋势引擎用合成数据演示评分和推演。「周度公开研判」展示随版本发布的公开资料快照，页面标注核验日期、证据所属期和来源。
 
@@ -26,3 +26,7 @@ rsync -a --delete keyword-semantic-engine/dist/ demos/keyword-semantic-engine/
 ```
 
 行业趋势引擎可直接从 `industry-intelligence-engine/` 提供静态网页。在该目录运行 `node --test` 及 `node scripts/check-weekly-review.mjs` 验证模型和公开证据文件。
+
+## 许可
+
+代码采用 [Apache-2.0](LICENSE)。各子项目目录内另附同一许可文本。

@@ -1,63 +1,42 @@
+import { BASE_LEXICON } from './lexicon.ts';
+import type { Dictionary } from './lexicon.ts';
 import { fold } from './normalize.ts';
 import { DIMENSIONS } from './types.ts';
-import type { Analysis, Dimension, Evidence, Hit, Inputs, Match, Sku, SkuResult, Status } from './types.ts';
+import type { Analysis, Dimension, Evidence, Hit, Inputs, LexiconDimension, LexiconPatch, Match, Sku, SkuResult, Status } from './types.ts';
 
-type Dictionary = Record<string, string[]>;
-const categories: Dictionary = {
-  笔记本: ['笔记本电脑', '笔记本', '游戏本', '轻薄本', '商务本', '移动工作站', 'laptop', 'notebook'],
-  台式电脑: ['台式电脑', '台式机', '台式主机', '迷你主机'],
-  扫地机器人: ['扫拖机器人', '扫地机器人', '扫拖一体机器人', '扫拖一体机', '扫地机'],
-  电视: ['液晶电视', '智能电视', '平板电视', '电视机', '电视', 'smarttv'],
-  电视盒子: ['电视盒子', '机顶盒'],
-  显示器: ['电脑显示器', '游戏显示器', '显示器', 'monitor'],
-  手机: ['智能手机', '手机', 'smartphone'],
-  键盘: ['磁轴键盘', '机械键盘', '键盘', 'keyboard'],
-  洗地机: ['洗地机'], 吸尘器: ['吸尘器'], 空调: ['空调'], 冰箱: ['冰箱'],
-  洗衣机: ['洗烘一体机', '洗衣机'], 热水器: ['热水器'], 路由器: ['路由器'],
-  耳机: ['蓝牙耳机', '无线耳机', '耳机'], 平板: ['平板电脑', '平板'],
-};
-const brands: Dictionary = {
-  联想: ['联想', 'lenovo'], 华硕: ['华硕', 'asus'], 惠普: ['惠普', 'hp'],
-  戴尔: ['戴尔', 'dell'], 苹果: ['苹果', 'apple'], 小米: ['小米', 'xiaomi'],
-  海信: ['海信', 'hisense'], 索尼: ['索尼', 'sony'], TCL: ['tcl'],
-  石头: ['石头科技', '石头', 'roborock'], 科沃斯: ['科沃斯', 'ecovacs'],
-  追觅: ['追觅', 'dreame'], 美的: ['美的', 'midea'], 海尔: ['海尔', 'haier'],
-};
-const scenes: Dictionary = {
-  出差办公: ['出差办公', '商务办公', '商旅办公', '出差', '差旅', '移动办公', '通勤办公', '通勤学习'],
-  学习办公: ['学习办公', '学习', '办公', '学生', '网课'],
-  设计创作: ['3d建模', '3d渲染', '设计创作', '设计绘图', '修图', '剪辑', '设计师', '建模'],
-  游戏: ['电竞', '游戏', '3a', '打游戏'],
-  宠物家庭: ['宠物家庭', '养宠', '猫毛', '狗毛', '宠物毛发'],
-  小户型: ['小户型', '租房', '小客厅', '小卧室', '卧室'],
-  大户型: ['大户型', '大客厅', '全屋'],
-  观影: ['家庭影院', '观影', '看电影', '追剧'],
-  主机游戏: ['主机游戏', 'ps5', 'xbox'],
-};
-const features: Dictionary = {
-  轻薄: ['轻薄便携', '轻薄', '便携'], 长续航: ['长续航', '续航久', '大电池'],
-  独立显卡: ['独立显卡', '独显', '独立gpu'], 集成显卡: ['集成显卡', '核显', '集显'],
-  静音: ['超静音', '静音', '低噪'], 防缠绕: ['毛发防缠绕', '毛发不缠绕', '防缠绕', '防缠'],
-  自动集尘: ['自动集尘', '吸尘基站', '集尘基站', '集尘'], 扫拖一体: ['扫拖一体', '扫拖同时'], 低矮机身: ['低矮机身', '超薄机身', '低矮', '超薄'],
-  自动避障: ['自动避障', '智能避障', '避障'], 自清洁: ['自清洁', '自动清洗'],
-  MiniLED: ['mini-led', 'miniled'], '4K': ['4k', '超高清'], '144Hz': ['144hz', '144赫兹'],
-  '120Hz': ['120hz', '120赫兹'], 'HDMI 2.1': ['hdmi2.1'], 分区背光: ['分区背光', '分区控光'],
-  TypeC: ['type-c', 'typec', 'usb-c', 'usbc'], 无线: ['无线', '蓝牙'], 磁轴: ['磁轴'], 机械轴: ['机械轴'],
-};
-
-type Occurrence = { label: string; value: string; start: number; negative: boolean };
+type LexiconItem = { label: string; token: string; rawAlias: string; ai?: boolean };
+type Occurrence = { label: string; value: string; start: number; negative: boolean; ai?: boolean; rawAlias?: string };
 type Budget = { low: number; high: number; text: string; strictLow?: boolean; strictHigh?: boolean };
 type NumericSpec = { kind: string; value: number; min: boolean; text: string; negative: boolean };
 type Candidate = { key: string; text: string; evidence: Evidence[]; sources: number };
-type Lexicon = ReturnType<typeof lexicon>;
+type Lexicon = LexiconItem[];
+
 const afterSales = /维修|售后|退货|换货|保修|驱动下载|清理教程|故障|拆机教程|换电池|维修点|返修/;
 const comparisonWords = /怎么选|如何选|哪个好|哪款|对比|推荐|测评|性价比|什么牌子/;
 const purchaseWords = /怎么买|购买|哪里买|到手价|多少钱|价格|现货|优惠|值不值得买/;
 
-function lexicon(dictionary: Dictionary): { label: string; token: string }[] {
-  return Object.entries(dictionary).flatMap(([label, aliases]) => [label, ...aliases]
-    .map(fold).filter(token => token.length > 1).map(token => ({ label, token })))
-    .sort((a, b) => b.token.length - a.token.length);
+function lexicon(dictionary: Dictionary, aiEntries: { canonical: string; alias: string }[] = []): Lexicon {
+  const baseItems: LexiconItem[] = Object.entries(dictionary).flatMap(([label, aliases]) => [label, ...aliases]
+    .map(raw => ({ label, rawAlias: raw, token: fold(raw), ai: false }))
+    .filter(item => item.token.length > 1));
+  const aiItems: LexiconItem[] = aiEntries
+    .map(entry => ({ label: entry.canonical, rawAlias: entry.alias, token: fold(entry.alias), ai: true }))
+    .filter(item => item.token.length > 1);
+  // Deduplicate by token+label while preserving base entries over duplicate ai entries
+  const seen = new Set<string>();
+  const merged: LexiconItem[] = [];
+  for (const item of [...baseItems, ...aiItems]) {
+    const key = item.label + '::' + item.token;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(item);
+  }
+  return merged.sort((a, b) => b.token.length - a.token.length || Number(Boolean(a.ai)) - Number(Boolean(b.ai)));
+}
+
+function patchEntriesFor(patch: LexiconPatch | null | undefined, dimension: LexiconDimension) {
+  return (patch?.entries ?? []).filter(entry => entry.dimension === dimension)
+    .map(entry => ({ canonical: entry.canonical, alias: entry.alias }));
 }
 
 function markedNegative(text: string, position: number) {
@@ -68,26 +47,31 @@ function occurrences(text: string, entries: Lexicon): Occurrence[] {
   const hits: Occurrence[] = [];
   const taken: { start: number; end: number }[] = [];
   const labels = new Set<string>();
-  for (const { label, token } of entries) {
-    const start = text.indexOf(token);
-    if (start < 0) continue;
-    const end = start + token.length;
-    const shortLatin = /^[a-z0-9]+$/.test(token);
-    if (shortLatin && (/[a-z0-9]/.test(text[start - 1] ?? '') || /[a-z0-9]/.test(text[end] ?? ''))) continue;
-    const negative = markedNegative(text, start);
-    const key = label + (negative ? '-' : '+');
-    if (labels.has(key) || taken.some(range => start < range.end && end > range.start)) continue;
-    taken.push({ start, end });
-    labels.add(key);
-    hits.push({ label, value: text.slice(start, end), start, negative });
+  for (const { label, token, ai, rawAlias } of entries) {
+    const pureLatin = /^[a-z]+$/.test(token);
+    const alnumLatin = !pureLatin && /^[a-z0-9]+$/.test(token);
+    let from = 0;
+    while (from < text.length) {
+      const start = text.indexOf(token, from);
+      if (start < 0) break;
+      const end = start + token.length;
+      from = end;
+      if (pureLatin && (/[a-z]/.test(text[start - 1] ?? '') || /[a-z]/.test(text[end] ?? ''))) continue;
+      if (alnumLatin && (/[a-z0-9]/.test(text[start - 1] ?? '') || /[a-z0-9]/.test(text[end] ?? ''))) continue;
+      const negative = markedNegative(text, start);
+      const key = label + (negative ? '-' : '+');
+      if (labels.has(key) || taken.some(range => start < range.end && end > range.start)) continue;
+      taken.push({ start, end });
+      labels.add(key);
+      hits.push({ label, value: text.slice(start, end), start, negative, ai, rawAlias });
+      break;
+    }
   }
   return hits.sort((a, b) => a.start - b.start);
 }
 
-const categoryLexicon = lexicon(categories);
-const scenarioLexicon = lexicon(scenes);
-const featureLexicon = lexicon(features);
-const canonical = (value: string) => occurrences(fold(value), categoryLexicon)[0]?.label ?? value.trim();
+const baseCategoryLexicon = lexicon(BASE_LEXICON.categories);
+const canonicalWith = (value: string, catLex: Lexicon) => occurrences(fold(value), catLex)[0]?.label ?? value.trim();
 const amount = (value: string, unit: string) => Number(value.replace(/,/g, '')) * (unit === '万' ? 10000 : 1);
 const PRICE_NUM = '(\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?)';
 const priceRange = new RegExp(PRICE_NUM + '(万)?(?:元|块)?(?:至|到|~|－|–|-)' + PRICE_NUM + '(万)?(?:元|块)');
@@ -155,9 +139,10 @@ function numericSpecs(text: string): NumericSpec[] {
   return found;
 }
 
-const hit = (dimension: Dimension, points: number, status: Hit['status'], term: string, reason: string): Hit =>
-  ({ dimension, points, status, term, reason });
+const hit = (dimension: Dimension, points: number, status: Hit['status'], term: string, reason: string, aiTerms?: string[]): Hit =>
+  aiTerms?.length ? { dimension, points, status, term, reason, aiTerms } : { dimension, points, status, term, reason };
 const labelItems = (items: Occurrence[]) => items.map(item => (item.negative ? '排除 ' : '') + item.label).join('、');
+const collectAiTerms = (items: Occurrence[]) => [...new Set(items.filter(item => item.ai).map(item => item.rawAlias || item.value))];
 
 function priceHit(term: string, sku: Sku, bounds: Budget | null) {
   if (!bounds) return /预算|[¥￥]|元(?:以内|以下|以上)/.test(term)
@@ -173,25 +158,28 @@ function priceHit(term: string, sku: Sku, bounds: Budget | null) {
 
 function sceneHit(terms: Occurrence[], skuScenes: Set<string>) {
   if (!terms.length) return hit('scene', 8, 'absent', '', '未表达明确使用场景。');
+  const aiTerms = collectAiTerms(terms);
   const matched = terms.filter(item => !item.negative && skuScenes.has(item.label));
   const conflicts = terms.filter(item => item.negative && skuScenes.has(item.label));
-  if (conflicts.length) return hit('scene', 0, 'review', labelItems(terms), 'SKU 场景和词中排除条件需核对。');
-  if (matched.length === terms.length) return hit('scene', 20, 'match', labelItems(terms), '商品资料已注明相应场景。');
-  return hit('scene', matched.length ? 12 : 5, 'review', labelItems(terms), '有场景需求缺少商品资料佐证。');
+  if (conflicts.length) return hit('scene', 0, 'review', labelItems(terms), 'SKU 场景和词中排除条件需核对。', aiTerms);
+  if (matched.length === terms.length) return hit('scene', 20, 'match', labelItems(terms), '商品资料已注明相应场景。', aiTerms);
+  return hit('scene', matched.length ? 12 : 5, 'review', labelItems(terms), '有场景需求缺少商品资料佐证。', aiTerms);
 }
 
 function brandHit(terms: Occurrence[], skuBrand: string) {
   if (!terms.length) return hit('brand', 8, 'absent', '', '未出现识别范围内的品牌偏好。');
-  if (!skuBrand) return hit('brand', 4, 'review', labelItems(terms), 'SKU 未提供品牌。');
-  if (terms.some(item => item.negative && item.label === skuBrand)) return hit('brand', 0, 'conflict', labelItems(terms), '搜索词明确排除了该 SKU 品牌。');
+  const aiTerms = collectAiTerms(terms);
+  if (!skuBrand) return hit('brand', 4, 'review', labelItems(terms), 'SKU 未提供品牌。', aiTerms);
+  if (terms.some(item => item.negative && item.label === skuBrand)) return hit('brand', 0, 'conflict', labelItems(terms), '搜索词明确排除了该 SKU 品牌。', aiTerms);
   const positive = terms.filter(item => !item.negative);
-  if (positive.length && !positive.some(item => item.label === skuBrand)) return hit('brand', 0, 'conflict', labelItems(terms), '搜索词指定品牌与 SKU 品牌不同。');
-  if (positive.length > 1) return hit('brand', 7, 'review', labelItems(terms), '涉及多品牌比较，需要人工确认适用方式。');
-  return hit('brand', 15, 'match', labelItems(terms), positive.length ? '品牌一致。' : 'SKU 品牌不在明确排除范围。');
+  if (positive.length && !positive.some(item => item.label === skuBrand)) return hit('brand', 0, 'conflict', labelItems(terms), '搜索词指定品牌与 SKU 品牌不同。', aiTerms);
+  if (positive.length > 1) return hit('brand', 7, 'review', labelItems(terms), '涉及多品牌比较，需要人工确认适用方式。', aiTerms);
+  return hit('brand', 15, 'match', labelItems(terms), positive.length ? '品牌一致。' : 'SKU 品牌不在明确排除范围。', aiTerms);
 }
 
 function specHit(terms: Occurrence[], numbers: NumericSpec[], inventory: ReturnType<typeof prepareSku>, model: boolean) {
   const missing: string[] = [], conflicts: string[] = [], matched: string[] = [];
+  const aiTerms = collectAiTerms(terms);
   for (const item of terms) {
     if (item.negative && inventory.positive.has(item.label) || !item.negative && inventory.negative.has(item.label)) {
       conflicts.push(item.label);
@@ -210,9 +198,9 @@ function specHit(terms: Occurrence[], numbers: NumericSpec[], inventory: ReturnT
     else matched.push(item.text);
   }
   const text = [...terms.map(item => item.label), ...numbers.map(item => item.text)].join('、');
-  if (conflicts.length) return hit('spec', 0, 'conflict', conflicts.join('、'), '与 SKU 已标注配置冲突。');
-  if (missing.length) return hit('spec', matched.length ? 22 : 8, 'review', missing.join('、'), 'SKU 标题或配置中未找到全部需求佐证。');
-  if (matched.length || model) return hit('spec', 35, 'match', text || '明确型号', '已由 SKU 的型号或明确规格承接。');
+  if (conflicts.length) return hit('spec', 0, 'conflict', conflicts.join('、'), '与 SKU 已标注配置冲突。', aiTerms);
+  if (missing.length) return hit('spec', matched.length ? 22 : 8, 'review', missing.join('、'), 'SKU 标题或配置中未找到全部需求佐证。', aiTerms);
+  if (matched.length || model) return hit('spec', 35, 'match', text || '明确型号', '已由 SKU 的型号或明确规格承接。', aiTerms);
   return hit('spec', 16, 'absent', '', '词中未声明明确配置。');
 }
 
@@ -226,16 +214,20 @@ function intentHit(text: string) {
   return hit('intent', 9, 'absent', '', '未出现明确购买阶段词。');
 }
 
-function prepareSku(sku: Sku, brandLexicon: Lexicon, categoryAliases: Lexicon) {
+function prepareSku(sku: Sku, brandLexicon: Lexicon, categoryAliases: Lexicon, scenarioLexicon: Lexicon, featureLexicon: Lexicon) {
   const productText = fold([sku.title, ...sku.features, ...sku.scenes].join('｜'));
   const hits = occurrences(productText, featureLexicon);
   const custom = sku.features.map(fold).filter(text => /^[\p{L}\p{N}+.-]{2,16}$/u.test(text)
     && /[\p{Script=Han}a-z]/u.test(text) && numericSpecs(text).length === 0
     && occurrences(text, featureLexicon).length === 0);
   const skuScenes = new Set(occurrences(productText, scenarioLexicon).filter(item => !item.negative).map(item => item.label));
+  for (const scene of sku.scenes) {
+    const trimmed = scene.trim();
+    if (trimmed) skuScenes.add(trimmed);
+  }
   const detectedCategory = occurrences(fold(sku.title), categoryAliases)[0]?.label;
   return {
-    sku, cat: canonical(sku.category) || detectedCategory || '',
+    sku, cat: canonicalWith(sku.category, categoryAliases) || detectedCategory || '',
     brand: occurrences(fold(sku.brand), brandLexicon)[0]?.label || sku.brand,
     scene: skuScenes, specs: numericSpecs(productText), custom: lexicon(Object.fromEntries(custom.map(value => [value, [value]]))),
     positive: new Set([...hits.filter(item => !item.negative).map(item => item.label), ...custom]),
@@ -256,28 +248,40 @@ function candidates(evidence: Evidence[]) {
   return [...records.values()];
 }
 
-export function analyze(input: Inputs): Analysis {
+export function analyze(input: Inputs, patch?: LexiconPatch | null): Analysis {
   const list = candidates([...input.commerce, ...input.ads]);
-  const knownBrands = lexicon(brands);
+  const knownBrands = lexicon(BASE_LEXICON.brands);
   const additionalBrands = Object.fromEntries(input.sku.filter(sku => sku.brand && !occurrences(fold(sku.brand), knownBrands).length).map(sku => [sku.brand, [sku.brand]]));
-  const brandLexicon = lexicon({ ...brands, ...additionalBrands });
-  const catLexicon = lexicon({ ...categories, ...Object.fromEntries(input.sku
-    .map(sku => canonical(sku.category)).filter(value => value && !categories[value]).map(value => [value, [value]])) });
+  const brandLexicon = lexicon({ ...BASE_LEXICON.brands, ...additionalBrands }, patchEntriesFor(patch, 'brand'));
+  const catLexicon = lexicon({
+    ...BASE_LEXICON.categories,
+    ...Object.fromEntries(input.sku
+      .map(sku => canonicalWith(sku.category, baseCategoryLexicon))
+      .filter(value => value && !BASE_LEXICON.categories[value])
+      .map(value => [value, [value]])),
+  }, patchEntriesFor(patch, 'category'));
+  const scenarioLexicon = lexicon(BASE_LEXICON.scenes, patchEntriesFor(patch, 'scene'));
+  const featureLexicon = lexicon(BASE_LEXICON.features, patchEntriesFor(patch, 'feature'));
   const modelLexicon = lexicon(Object.fromEntries(input.sku.map(sku => [sku.id, sku.aliases]))).filter(item => item.token !== fold(item.label));
-  const prepared = list.map(candidate => ({
-    candidate, text: candidate.key, bounds: budget(candidate.key),
-    scene: occurrences(candidate.key, scenarioLexicon), brand: occurrences(candidate.key, brandLexicon),
-    features: occurrences(candidate.key, featureLexicon), specs: numericSpecs(candidate.key),
-    models: exactModels(candidate.key, modelLexicon),
-    intent: intentHit(candidate.key),
-    categories: [...new Set(occurrences(candidate.key, catLexicon).filter(item => !item.negative).map(item => item.label))],
-    categoryHints: [...new Set(candidate.evidence.map(row => canonical(row.category)).filter(Boolean))],
-  }));
+
+  const prepared = list.map(candidate => {
+    const catHits = occurrences(candidate.key, catLexicon).filter(item => !item.negative);
+    return {
+      candidate, text: candidate.key, bounds: budget(candidate.key),
+      scene: occurrences(candidate.key, scenarioLexicon), brand: occurrences(candidate.key, brandLexicon),
+      features: occurrences(candidate.key, featureLexicon), specs: numericSpecs(candidate.key),
+      models: exactModels(candidate.key, modelLexicon),
+      intent: intentHit(candidate.key),
+      categories: [...new Set(catHits.map(item => item.label))],
+      aiCategoryTerms: collectAiTerms(catHits),
+      categoryHints: [...new Set(candidate.evidence.map(row => canonicalWith(row.category, catLexicon)).filter(Boolean))],
+    };
+  });
   const collator = new Intl.Collator('zh-CN', { numeric: true });
   const statusKeys: Status[] = ['core', 'review', 'excluded'];
 
   const bySku: SkuResult[] = input.sku.map(sku => {
-    const inventory = prepareSku(sku, brandLexicon, catLexicon);
+    const inventory = prepareSku(sku, brandLexicon, catLexicon, scenarioLexicon, featureLexicon);
     const rows: Record<Status, Match[]> = { core: [], review: [], excluded: [] };
     for (const item of prepared) {
       const { candidate } = item;
@@ -317,7 +321,11 @@ export function analyze(input: Inputs): Analysis {
       } else {
         reason = '匹配分低于核心推荐门槛 60。';
       }
-      rows[status].push({ key: candidate.key, keyword: candidate.text, score, primary, status, reason, withinScope: skuCategory || exact, dimensions, evidence: candidate.evidence });
+      rows[status].push({
+        key: candidate.key, keyword: candidate.text, score, primary, status, reason,
+        withinScope: skuCategory || exact, dimensions, evidence: candidate.evidence,
+        ...(item.aiCategoryTerms.length ? { aiCategoryTerms: item.aiCategoryTerms } : {}),
+      });
     }
     const counts = { core: rows.core.length, review: rows.review.length, excluded: rows.excluded.length };
     for (const key of statusKeys) {
@@ -328,6 +336,31 @@ export function analyze(input: Inputs): Analysis {
     return { sku, rows, counts };
   });
   return { candidateCount: list.length, commonCount: list.filter(item => item.sources === 2).length, bySku };
+}
+
+export function collectGapKeywords(input: Inputs, analysis: Analysis, limit = 40): string[] {
+  const coreKeys = new Set<string>();
+  const reviewKeywords = new Map<string, string>();
+  for (const skuResult of analysis.bySku) {
+    for (const row of skuResult.rows.core) coreKeys.add(row.key);
+    for (const row of skuResult.rows.review) {
+      if (!reviewKeywords.has(row.key)) reviewKeywords.set(row.key, row.keyword);
+    }
+  }
+  const prioritized: string[] = [];
+  for (const [key, keyword] of reviewKeywords) {
+    if (!coreKeys.has(key)) prioritized.push(keyword);
+    if (prioritized.length >= limit) return prioritized;
+  }
+  // Fill remaining slots with keywords that have partial absent dimensions
+  for (const evidence of [...input.commerce, ...input.ads]) {
+    const key = fold(evidence.keyword);
+    if (!key || coreKeys.has(key) || reviewKeywords.has(key)) continue;
+    reviewKeywords.set(key, evidence.keyword);
+    prioritized.push(evidence.keyword);
+    if (prioritized.length >= limit) break;
+  }
+  return prioritized;
 }
 
 function exactModels(text: string, entries: Lexicon) {
