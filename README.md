@@ -1,6 +1,6 @@
 # AI Business Intelligence Lab
 
-Roy Liu 的商业智能与战略决策作品集。两个营销增长项目分别用于比较多品线营销策略和筛选 SKU 的核心长尾关键词。
+Roy Liu 的商业智能与战略决策作品集，涵盖多品线营销推演、SKU 长尾词匹配和行业研判。
 
 [打开作品集](https://roylzy.github.io/ai-business-intelligence-lab/)
 
@@ -8,8 +8,11 @@ Roy Liu 的商业智能与战略决策作品集。两个营销增长项目分别
 | --- | --- | --- |
 | 全域策略营销沙盘 | 多个产品线如何分配预算，并比较策略在基准和压力情景下的表现？ | [交互演示](https://roylzy.github.io/marketing-strategy-sandbox/) · [源码](https://github.com/ROYLZY/marketing-strategy-sandbox) · [方法](https://github.com/ROYLZY/marketing-strategy-sandbox/blob/main/docs/methodology.md) |
 | 关键词五维语义决策引擎 | 商智和京准通词表中，哪些核心长尾词适合不同 SKU？ | [交互演示](https://roylzy.github.io/ai-business-intelligence-lab/demos/keyword-semantic-engine/) · [源码](keyword-semantic-engine/) · [方法](keyword-semantic-engine/docs/methodology.md) |
+| AI 行业趋势洞察引擎 | 行业正在发生什么变化，可能的驱动是什么，企业应优先验证什么？ | [交互演示](https://roylzy.github.io/ai-business-intelligence-lab/industry-intelligence-engine/) · [源码](industry-intelligence-engine/) · [方法](industry-intelligence-engine/docs/methodology.md) |
 
 演示默认加载合成数据。关键词引擎支持在浏览器内导入词表和 SKU 清单。实际京准通 SKU 查询需在本机运行，并单独配置账号与应用授权。
+
+行业趋势引擎用合成数据演示评分和推演。「周度公开研判」展示随版本发布的公开资料快照，页面标注核验日期、证据所属期和来源。
 
 ## 更新演示
 
@@ -21,3 +24,5 @@ npm --prefix keyword-semantic-engine test
 npm --prefix keyword-semantic-engine run build
 rsync -a --delete keyword-semantic-engine/dist/ demos/keyword-semantic-engine/
 ```
+
+行业趋势引擎可直接从 `industry-intelligence-engine/` 提供静态网页。在该目录运行 `node --test` 及 `node scripts/check-weekly-review.mjs` 验证模型和公开证据文件。

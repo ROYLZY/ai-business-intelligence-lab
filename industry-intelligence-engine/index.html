@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="行业趋势研判工作台。比较多源信号，核对驱动和反例，推演短中长期并生成行动简报。">
+  <meta name="theme-color" content="#eeefed">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./src/app.mjs"></script>
+  <title>AI 行业趋势洞察引擎 · AI Business Intelligence Lab</title>
+</head>
+<body>
+  <div class="desk" id="overview">
+    <aside class="rail" aria-label="研究工作台">
+      <a class="product" href="#overview" aria-label="Roy Liu 商业智能实验室">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>Roy Liu</strong><small>Business Intelligence Lab</small></span>
+      </a>
+      <nav class="navigation" aria-label="工作台导航">
+        <a href="#overview"><i class="nav-icon grid-icon" aria-hidden="true"></i>总览</a>
+        <a href="#scenario"><i class="nav-icon chart-icon" aria-hidden="true"></i>情景推演</a>
+        <a href="#decision"><i class="nav-icon note-icon" aria-hidden="true"></i>驱动与行动</a>
+        <a href="#pestel"><i class="nav-icon factor-icon" aria-hidden="true"></i>PESTEL</a>
+        <a href="#weekly-review"><i class="nav-icon note-icon" aria-hidden="true"></i>周度公开研判</a>
+      </nav>
+      <section class="rail-industries" aria-labelledby="industry-heading">
+        <h2 id="industry-heading">观察行业</h2>
+        <div class="industry-list" id="industry-list"></div>
+      </section>
+    </aside>
+    <main class="shell">
+      <header class="intro" aria-labelledby="title">
+        <div>
+          <h1 id="title">行业趋势洞察</h1>
+          <p class="scope-note" id="scope-note"></p>
+        </div>
+        <div class="intro-actions">
+          <div class="data-dates">
+            <a href="#weekly-review" id="weekly-date">周度公开研判</a>
+            <span class="sample" id="sample-note"></span>
+          </div>
+          <button class="outline export" id="export" type="button"><i class="download-icon" aria-hidden="true"></i>导出研判</button>
+        </div>
+      </header>
+      <div class="mobile-industry">
+        <label for="industry">观察行业</label>
+        <select id="industry"></select>
+      </div>
+      <div id="workspace"></div>
+      <section class="weekly-review" id="weekly-review" aria-labelledby="weekly-title">
+        <div class="lower-head"><h2 class="section-title" id="weekly-title">周度公开研判</h2><p id="weekly-window"></p></div>
+        <p id="weekly-coverage" role="status">正在加载公开证据。</p>
+        <div class="weekly-list" id="weekly-items"></div>
+      </section>
+      <footer class="footer">
+        <span>AI Business Intelligence Lab</span>
+        <button class="text-button" type="button" data-static-action="method">评分、推演与数据口径</button>
+      </footer>
+      <div class="sr-only" role="status" id="status" aria-live="polite"></div>
+    </main>
+  </div>
+  <dialog class="dialog" id="dialog" aria-labelledby="dialog-title"></dialog>
+</body>
+</html>
