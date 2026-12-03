@@ -23,7 +23,7 @@ AI Business Intelligence Lab 的行业研判工作台，面向战略、品类和
 python3 -m http.server 4202 --bind 127.0.0.1
 ```
 
-打开 [本地工作台](http://127.0.0.1:4202/) 。Node.js 20 或更新版本可运行 `node --test`。
+打开 [本地工作台](http://127.0.0.1:4202/) 。Node.js 22.18 或更新版本可运行 `node --test`。
 
 ## 部署与许可
 

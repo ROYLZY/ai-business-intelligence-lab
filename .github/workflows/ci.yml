@@ -1,0 +1,53 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keyword-semantic-engine:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: keyword-semantic-engine
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: keyword-semantic-engine/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run eval
+      - run: npm run build
+
+  industry-intelligence-engine:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: industry-intelligence-engine
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node --test
+      - run: node scripts/check-weekly-review.mjs
+
+  secret-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Block committed env files and credentials
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "::error::检测到已提交的 .env 文件"; exit 1
+          fi
+          if git grep -nE '(JD_APP_SECRET|JD_ACCESS_TOKEN|GEMINI_API_KEY|LLM_API_KEY)\s*=\s*[A-Za-z0-9_-]{8,}' -- ':!*.md' ':!*.example'; then
+            echo "::error::检测到疑似明文凭证"; exit 1
+          fi
