@@ -1,0 +1,19 @@
+{
+  "projectId": "11317888505865369033",
+  "title": "AI Competitive Strategy Engine",
+  "designSystem": "assets/c0ed063462bc4c7ea712c764badb7052",
+  "screens": [
+    {
+      "id": "2d3fcba997f24e36a07fd93f8e1c7542",
+      "slug": "cockpit",
+      "title": "AI 竞争战略分析系统",
+      "deviceType": "DESKTOP"
+    },
+    {
+      "id": "43ebd957445c42a9aeca3a57fb22872c",
+      "slug": "cockpit-light",
+      "title": "AI 竞争战略分析系统（浅色苹果毛玻璃）",
+      "deviceType": "DESKTOP"
+    }
+  ]
+}

@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AI 竞争战略分析系统 | AI Business Intelligence Lab</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed": "#171c22",
+            "competitor-lavender": "#857DAE",
+            "on-primary-container": "#797d85",
+            "on-primary-fixed-variant": "#42474e",
+            "on-primary": "#2c3137",
+            "inverse-surface": "#e5e2e2",
+            "inverse-primary": "#5a5f66",
+            "surface-recessed": "#10161E",
+            "competitor-slate-blue": "#6088B8",
+            "surface-bright": "#393939",
+            "surface-tint": "#c2c7cf",
+            "primary": "#c2c7cf",
+            "tertiary-fixed": "#f3dfd1",
+            "tertiary": "#d6c3b5",
+            "secondary-fixed": "#dce3f0",
+            "on-tertiary-fixed": "#231a11",
+            "on-tertiary-container": "#8a7a6e",
+            "tertiary-container": "#191008",
+            "on-error": "#690005",
+            "accent-emerald": "#2EC49A",
+            "surface-container-lowest": "#0e0e0f",
+            "canvas-obsidian": "#0D1218",
+            "surface-dim": "#131314",
+            "inverse-on-surface": "#313031",
+            "surface-container-low": "#1c1b1c",
+            "surface-variant": "#353535",
+            "error-container": "#93000a",
+            "on-secondary-fixed-variant": "#404751",
+            "secondary-container": "#434a54",
+            "outline-variant": "#45474b",
+            "primary-container": "#0d1218",
+            "surface-container": "#201f20",
+            "outline": "#8f9195",
+            "on-tertiary-fixed-variant": "#51443a",
+            "surface-elevated": "#141B24",
+            "surface": "#131314",
+            "on-error-container": "#ffdad6",
+            "on-surface": "#e5e2e2",
+            "background": "#131314",
+            "ink-muted": "#8F9EAE",
+            "surface-container-highest": "#353535",
+            "on-background": "#e5e2e2",
+            "primary-fixed": "#dee3eb",
+            "error": "#ffb4ab",
+            "primary-fixed-dim": "#c2c7cf",
+            "divider-grid": "#1E2936",
+            "status-coral": "#D9786C",
+            "tertiary-fixed-dim": "#d6c3b5",
+            "surface-container-high": "#2a2a2a",
+            "on-secondary-fixed": "#151c25",
+            "on-secondary": "#2a313b",
+            "ink-porcelain": "#EAF0F5",
+            "on-secondary-container": "#b2b9c5",
+            "secondary-fixed-dim": "#c0c7d3",
+            "on-surface-variant": "#c5c6cb",
+            "border-hairline": "#263240",
+            "status-amber": "#D6A95E",
+            "on-tertiary": "#3a2e25",
+            "secondary": "#c0c7d3"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-xl": "1.5rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "label-sm": [
+              "\"JetBrains Mono, monospace\""
+            ],
+            "headline-lg": [
+              "\"Space Grotesk, PingFang SC, Microsoft YaHei, sans-serif\""
+            ],
+            "body-md": [
+              "\"Plus Jakarta Sans, PingFang SC, sans-serif\""
+            ],
+            "headline-md": [
+              "\"Space Grotesk, PingFang SC, Microsoft YaHei, sans-serif\""
+            ],
+            "label-md": [
+              "\"JetBrains Mono, monospace\""
+            ],
+            "headline-sm": [
+              "\"Space Grotesk, PingFang SC, Microsoft YaHei, sans-serif\""
+            ],
+            "body-sm": [
+              "\"Plus Jakarta Sans, PingFang SC, sans-serif\""
+            ]
+          },
+          "fontSize": {
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "1.4",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-lg": [
+              "32px",
+              {
+                "lineHeight": "1.2",
+                "letterSpacing": "-0.03em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "1.55",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-md": [
+              "24px",
+              {
+                "lineHeight": "1.25",
+                "letterSpacing": "-0.03em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "1.4",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "1.3",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "1.55",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: #263240;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #2EC49A;
+      cursor: pointer;
+      border: 2px solid #0D1218;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #2EC49A;
+      cursor: pointer;
+      border: 2px solid #0D1218;
+    }
+  </style>
+</head>
+<body class="bg-canvas-obsidian text-ink-porcelain font-body-sm text-body-sm antialiased min-h-screen flex flex-col selection:bg-accent-emerald/20 selection:text-accent-emerald">
+<!-- Top Navigation Bar (54px sticky) -->
+<header class="sticky top-0 w-full z-50 bg-surface-elevated dark:bg-surface-elevated border-b border-border-hairline dark:border-border-hairline h-[54px] flex items-center">
+<div class="flex justify-between items-center w-full max-w-[1520px] mx-auto px-4">
+<!-- Left: Brand mark -->
+<div class="flex items-center gap-2.5">
+<div class="w-6 h-6 rounded bg-accent-emerald/15 border border-accent-emerald/40 flex items-center justify-center text-accent-emerald">
+<span class="material-symbols-outlined text-[15px]">analytics</span>
+</div>
+<span class="text-label-md font-label-md font-semibold text-ink-porcelain dark:text-ink-porcelain tracking-tight">AI Business Intelligence Lab</span>
+</div>
+<!-- Center: Module title -->
+<div class="hidden lg:flex items-center">
+<h1 class="font-headline-sm text-headline-sm text-ink-porcelain tracking-tight">AI 竞争战略分析系统</h1>
+</div>
+<!-- Right: Status pill, secondary outline buttons, primary CTA -->
+<div class="flex items-center gap-2">
+<div class="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-recessed border border-border-hairline text-ink-muted font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-accent-emerald"></span>
+<span>模拟样本 · 3C 轻薄与全能本赛道</span>
+</div>
+<button class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-surface-recessed border border-border-hairline text-ink-porcelain font-label-sm text-label-sm hover:bg-surface-elevated hover:border-outline-variant active:-translate-y-px transition-all duration-150" id="btn-ai-sim" type="button">
+<span class="material-symbols-outlined text-[14px] text-accent-emerald">psychology</span>
+<span>AI 反制推演</span>
+</button>
+<button class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-surface-recessed border border-border-hairline text-ink-porcelain font-label-sm text-label-sm hover:bg-surface-elevated hover:border-outline-variant active:-translate-y-px transition-all duration-150" id="btn-import" type="button">
+<span class="material-symbols-outlined text-[14px] text-ink-muted">upload_file</span>
+<span>导入数据</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-accent-emerald text-on-primary-fixed font-label-sm text-label-sm font-semibold hover:opacity-90 active:-translate-y-px transition-all duration-150" id="btn-export" type="button">
+<span class="material-symbols-outlined text-[14px]">download</span>
+<span>导出战略简报</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Three-Column Asymmetric Cockpit Workspace -->
+<main class="flex-1 w-full max-w-[1520px] mx-auto px-4 py-4">
+<div class="grid grid-cols-1 md:grid-cols-[250px_1fr] xl:grid-cols-[250px_1fr_340px] gap-4 items-start">
+<!-- LEFT RAIL (250px): Model & Scenario Controls -->
+<aside class="bg-surface-elevated border border-border-hairline rounded-lg p-4 flex flex-col gap-5">
+<!-- Track Switcher -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-ink-muted" for="track-select">分析赛道切换</label>
+<div class="relative">
+<select class="w-full bg-surface-recessed border border-border-hairline rounded-lg px-2.5 py-2 text-ink-porcelain font-body-sm text-body-sm focus:border-accent-emerald focus:ring-0" id="track-select">
+<option selected="" value="3c">3C 笔记本赛道</option>
+<option value="clean">家用智能清洁赛道</option>
+<option value="miniled">高端 MiniLED 显示赛道</option>
+</select>
+</div>
+</div>
+<div class="border-t border-divider-grid"></div>
+<!-- Brand Focus List (5 brands) -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-ink-muted">品牌焦点队列 (5)</span>
+<span class="font-label-sm text-label-sm text-ink-muted tabular-nums">份额 %</span>
+</div>
+<div class="flex flex-col gap-1.5" id="brand-list">
+<!-- Brand 1: Self (Active) -->
+<button class="brand-item w-full text-left p-2.5 rounded-lg bg-surface-recessed border border-accent-emerald/60 flex flex-col gap-1.5 transition-colors duration-150" data-brand="self" type="button">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-accent-emerald"></span>
+<span class="font-body-sm text-body-sm font-semibold text-ink-porcelain">自身品牌</span>
+</div>
+<span class="font-label-sm text-label-sm text-accent-emerald tabular-nums">14.2%</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="px-1.5 py-0.5 rounded bg-accent-emerald/15 text-accent-emerald font-label-sm text-label-sm">差异化切入</span>
+<span class="font-label-sm text-label-sm text-ink-muted tabular-nums">X:74 Y:48</span>
+</div>
+</button>
+<!-- Brand 2: Brand B -->
+<button class="brand-item w-full text-left p-2.5 rounded-lg bg-surface-recessed/60 border border-border-hairline hover:border-outline-variant flex flex-col gap-1.5 transition-colors duration-150" data-brand="brandB" type="button">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-competitor-slate-blue"></span>
+<span class="font-body-sm text-body-sm font-medium text-ink-porcelain">品牌 B 头部溢价</span>
+</div>
+<span class="font-label-sm text-label-sm text-ink-porcelain tabular-nums">28.5%</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="px-1.5 py-0.5 rounded bg-status-amber/15 text-status-amber font-label-sm text-label-sm">避开红海</span>
+<span class="font-label-sm text-label-sm text-ink-muted tabular-nums">X:82 Y:86</span>
+</div>
+</button>
+<!-- Brand 3: Brand C -->
+<button class="brand-item w-full text-left p-2.5 rounded-lg bg-surface-recessed/60 border border-border-hairline hover:border-outline-variant flex flex-col gap-1.5 transition-colors duration-150" data-brand="brandC" type="button">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-competitor-slate-blue"></span>
+<span class="font-body-sm text-body-sm font-medium text-ink-porcelain">品牌 C 均衡对手</span>
+</div>
+<span class="font-label-sm text-label-sm text-ink-porcelain tabular-nums">24.8%</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="px-1.5 py-0.5 rounded bg-competitor-slate-blue/20 text-competitor-slate-blue font-label-sm text-label-sm">正面竞争</span>
+<span class="font-label-sm text-label-sm text-ink-muted tabular-nums">X:64 Y:66</span>
+</div>
+</button>
+<!-- Brand 4: Brand A -->
+<button class="brand-item w-full text-left p-2.5 rounded-lg bg-surface-recessed/60 border border-border-hairline hover:border-outline-variant flex flex-col gap-1.5 transition-colors duration-150" data-brand="brandA" type="button">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-competitor-lavender"></span>
+<span class="font-body-sm text-body-sm font-medium text-ink-porcelain">品牌 A 性价比</span>
+</div>
+<span class="font-label-sm text-label-sm text-ink-porcelain tabular-nums">19.6%</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="px-1.5 py-0.5 rounded bg-competitor-slate-blue/20 text-competitor-slate-blue font-label-sm text-label-sm">正面竞争</span>
+<span class="font-label-sm text-label-sm text-ink-muted tabular-nums">X:46 Y:38</span>
+</div>
+</button>
+<!-- Brand 5: Brand D -->
+<button class="brand-item w-full text-left p-2.5 rounded-lg bg-surface-recessed/60 border border-border-hairline hover:border-outline-variant flex flex-col gap-1.5 transition-colors duration-150" data-brand="brandD" type="button">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-competitor-lavender"></span>
+<span class="font-body-sm text-body-sm font-medium text-ink-porcelain">品牌 D 价格战</span>
+</div>
+<span class="font-label-sm text-label-sm text-ink-porcelain tabular-nums">12.9%</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="px-1.5 py-0.5 rounded bg-status-amber/15 text-status-amber font-label-sm text-label-sm">避开红海</span>
+<span class="font-label-sm text-label-sm text-ink-muted tabular-nums">X:32 Y:22</span>
+</div>
+</button>
+</div>
+</div>
+<div class="border-t border-divider-grid"></div>
+<!-- Model Weights & Simulation -->
+<div class="flex flex-col gap-3.5">
+<span class="font-label-sm text-label-sm text-ink-muted">模型权重与推演</span>
+<div class="flex flex-col gap-1.5">
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-ink-porcelain">产品竞争力权重</span>
+<span class="font-label-sm text-label-sm text-accent-emerald tabular-nums" id="val-product-weight">55%</span>
+</div>
+<input class="w-full" id="slider-product-weight" max="80" min="20" type="range" value="55"/>
+</div>
+<div class="flex flex-col gap-1.5">
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-ink-porcelain">品牌溢价权重</span>
+<span class="font-label-sm text-label-sm text-accent-emerald tabular-nums" id="val-brand-weight">45%</span>
+</div>
+<input class="w-full" id="slider-brand-weight" max="80" min="20" type="range" value="45"/>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-recessed border border-border-hairline flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-sm text-label-sm text-status-coral">竞品冲击假设</span>
+<label class="inline-flex items-center cursor-pointer">
+<input class="sr-only peer" id="toggle-shock" type="checkbox"/>
+<div class="w-7 h-4 bg-border-hairline rounded-full peer peer-checked:bg-status-coral relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-ink-porcelain after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-3"></div>
+</label>
+</div>
+<p class="font-label-sm text-label-sm text-ink-muted leading-snug">假设品牌 B 主力价位降价 -8%</p>
+<input class="w-full" id="slider-shock" max="0" min="-15" type="range" value="-8"/>
+</div>
+</div>
+</aside>
+<!-- CENTER PRIMARY STRATEGIC CANVAS (1fr) -->
+<section class="flex flex-col gap-4 min-w-0">
+<!-- Top Hero Module: 2D Competitive Landscape Map -->
+<div class="bg-surface-elevated border border-border-hairline rounded-lg p-4 flex flex-col gap-3">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<h2 class="font-headline-sm text-headline-sm text-ink-porcelain">竞争态势地图</h2>
+<span class="px-2 py-0.5 rounded bg-surface-recessed border border-border-hairline font-label-sm text-label-sm text-ink-muted">2D 战略坐标</span>
+</div>
+<div class="flex items-center gap-3 font-label-sm text-label-sm text-ink-muted">
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-accent-emerald"></span>自身品牌</span>
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-competitor-slate-blue"></span>头部/均衡</span>
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-competitor-lavender"></span>性价比/价格战</span>
+</div>
+</div>
+<!-- Recessed Scatter Bubble Chart Canvas -->
+<div class="relative w-full h-[360px] bg-surface-recessed border border-border-hairline rounded-lg overflow-hidden select-none" id="landscape-canvas">
+<!-- Grid lines -->
+<div class="absolute inset-0 pointer-events-none">
+<!-- Vertical 50% axis -->
+<div class="absolute left-1/2 top-0 bottom-0 w-px bg-border-hairline"></div>
+<!-- Horizontal 50% axis -->
+<div class="absolute top-1/2 left-0 right-0 h-px bg-border-hairline"></div>
+<!-- Subtle 25% / 75% grid -->
+<div class="absolute left-1/4 top-0 bottom-0 w-px bg-divider-grid/60"></div>
+<div class="absolute left-3/4 top-0 bottom-0 w-px bg-divider-grid/60"></div>
+<div class="absolute top-1/4 left-0 right-0 h-px bg-divider-grid/60"></div>
+<div class="absolute top-3/4 left-0 right-0 h-px bg-divider-grid/60"></div>
+</div>
+<!-- Translucent Emerald Opportunity Zone (Mid-Right / Lower-Right) -->
+<div class="absolute left-[56%] right-[6%] top-[42%] bottom-[12%] bg-accent-emerald/10 border border-dashed border-accent-emerald/40 rounded-lg pointer-events-none flex items-end justify-end p-2.5">
+<span class="px-2 py-0.5 rounded bg-canvas-obsidian/80 border border-accent-emerald/30 font-label-sm text-label-sm text-accent-emerald">潜在差异化空间</span>
+</div>
+<!-- Axis Labels -->
+<div class="absolute bottom-2 right-3 font-label-sm text-label-sm text-ink-muted pointer-events-none">产品竞争力 →</div>
+<div class="absolute top-2.5 left-3 font-label-sm text-label-sm text-ink-muted pointer-events-none">品牌溢价能力 ↑</div>
+<!-- Quadrant Corner Tags -->
+<div class="absolute top-2.5 right-3 font-label-sm text-label-sm text-ink-muted/60 pointer-events-none">高溢价高产品</div>
+<div class="absolute bottom-2 left-3 font-label-sm text-label-sm text-ink-muted/60 pointer-events-none">低溢价价格战区</div>
+<!-- 5 Proportional Matte Bubbles -->
+<!-- Brand B: X:82, Y:86, Share 28.5% -->
+<div class="absolute -translate-x-1/2 translate-y-1/2 transition-all duration-300 cursor-pointer group" id="bubble-brandB" style="left: 82%; bottom: 86%;">
+<div class="w-16 h-16 rounded-full bg-competitor-slate-blue/85 border border-competitor-slate-blue flex items-center justify-center">
+<span class="font-label-sm text-label-sm text-ink-porcelain font-semibold tabular-nums">28.5%</span>
+</div>
+<div class="mt-1 text-center font-label-sm text-label-sm text-ink-porcelain whitespace-nowrap">品牌 B</div>
+</div>
+<!-- Brand C: X:64, Y:66, Share 24.8% -->
+<div class="absolute -translate-x-1/2 translate-y-1/2 transition-all duration-300 cursor-pointer group" id="bubble-brandC" style="left: 64%; bottom: 66%;">
+<div class="w-14 h-14 rounded-full bg-competitor-slate-blue/75 border border-competitor-slate-blue flex items-center justify-center">
+<span class="font-label-sm text-label-sm text-ink-porcelain font-semibold tabular-nums">24.8%</span>
+</div>
+<div class="mt-1 text-center font-label-sm text-label-sm text-ink-porcelain whitespace-nowrap">品牌 C</div>
+</div>
+<!-- Self Brand: X:74, Y:48, Share 14.2% -->
+<div class="absolute -translate-x-1/2 translate-y-1/2 transition-all duration-300 cursor-pointer group z-10" id="bubble-self" style="left: 74%; bottom: 48%;">
+<div class="w-11 h-11 rounded-full bg-accent-emerald/90 border-2 border-ink-porcelain flex items-center justify-center">
+<span class="font-label-sm text-label-sm text-on-primary-fixed font-bold tabular-nums">14.2%</span>
+</div>
+<div class="mt-1 text-center font-label-sm text-label-sm text-accent-emerald font-semibold whitespace-nowrap">自身品牌</div>
+</div>
+<!-- Brand A: X:46, Y:38, Share 19.6% -->
+<div class="absolute -translate-x-1/2 translate-y-1/2 transition-all duration-300 cursor-pointer group" id="bubble-brandA" style="left: 46%; bottom: 38%;">
+<div class="w-12 h-12 rounded-full bg-competitor-lavender/80 border border-competitor-lavender flex items-center justify-center">
+<span class="font-label-sm text-label-sm text-ink-porcelain font-semibold tabular-nums">19.6%</span>
+</div>
+<div class="mt-1 text-center font-label-sm text-label-sm text-ink-porcelain whitespace-nowrap">品牌 A</div>
+</div>
+<!-- Brand D: X:32, Y:22, Share 12.9% -->
+<div class="absolute -translate-x-1/2 translate-y-1/2 transition-all duration-300 cursor-pointer group" id="bubble-brandD" style="left: 32%; bottom: 22%;">
+<div class="w-10 h-10 rounded-full bg-competitor-lavender/75 border border-competitor-lavender flex items-center justify-center">
+<span class="font-label-sm text-label-sm text-ink-porcelain font-semibold tabular-nums">12.9%</span>
+</div>
+<div class="mt-1 text-center font-label-sm text-label-sm text-ink-muted whitespace-nowrap">品牌 D</div>
+</div>
+</div>
+<!-- Compact Footnote -->
+<div class="flex items-center justify-between font-label-sm text-label-sm text-ink-muted">
+<span>气泡大小代表市场份额，拖动左侧假设可实时重算位移</span>
+<span class="tabular-nums text-ink-porcelain" id="coord-readout">自身坐标: (74.0, 48.0)</span>
+</div>
+</div>
+<!-- Bottom Analytical Module (Tabbed Switcher) -->
+<div class="bg-surface-elevated border border-border-hairline rounded-lg p-4 flex flex-col gap-4">
+<!-- Tabs -->
+<div class="flex flex-wrap items-center justify-between gap-2 border-b border-divider-grid pb-3">
+<div class="flex items-center gap-1 bg-surface-recessed p-1 rounded-lg border border-border-hairline">
+<button class="tab-btn px-3 py-1 rounded bg-surface-elevated text-accent-emerald font-label-sm text-label-sm font-semibold transition-colors" data-tab="price" type="button">价格带分布</button>
+<button class="tab-btn px-3 py-1 rounded text-ink-muted hover:text-ink-porcelain font-label-sm text-label-sm transition-colors" data-tab="matrix" type="button">产品矩阵对比</button>
+<button class="tab-btn px-3 py-1 rounded text-ink-muted hover:text-ink-porcelain font-label-sm text-label-sm transition-colors" data-tab="moat" type="button">竞争壁垒评估</button>
+<button class="tab-btn px-3 py-1 rounded text-ink-muted hover:text-ink-porcelain font-label-sm text-label-sm transition-colors" data-tab="share" type="button">市场份额</button>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded bg-accent-emerald/15 text-accent-emerald font-label-sm text-label-sm">5500-6999 高潜空白带</span>
+<span class="px-2 py-0.5 rounded bg-status-amber/15 text-status-amber font-label-sm text-label-sm">4000-5499 红海挤压带</span>
+</div>
+</div>
+<!-- Tab Content: 价格带分布 (Active) -->
+<div class="tab-panel overflow-x-auto" id="tab-price">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-divider-grid font-label-sm text-label-sm text-ink-muted">
+<th class="py-2 pr-3 font-medium">价格带 (RMB)</th>
+<th class="py-2 px-3 font-medium">自身品牌</th>
+<th class="py-2 px-3 font-medium">品牌 B</th>
+<th class="py-2 px-3 font-medium">品牌 C</th>
+<th class="py-2 px-3 font-medium">品牌 A</th>
+<th class="py-2 pl-3 font-medium">品牌 D</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-divider-grid font-label-sm text-label-sm tabular-nums">
+<tr>
+<td class="py-2.5 pr-3 text-ink-porcelain">3999 以下</td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-accent-emerald w-[15%]"></div></div><span class="text-ink-muted">1 SKU</span></div></td>
+<td class="py-2.5 px-3 text-ink-muted">0 SKU</td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-slate-blue w-[25%]"></div></div><span>2 SKU</span></div></td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-lavender w-[60%]"></div></div><span>5 SKU</span></div></td>
+<td class="py-2.5 pl-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-lavender w-[90%]"></div></div><span class="text-ink-porcelain">8 SKU</span></div></td>
+</tr>
+<tr class="bg-status-amber/5">
+<td class="py-2.5 pr-3 text-status-amber font-semibold">4000-5499</td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-accent-emerald w-[50%]"></div></div><span>4 SKU</span></div></td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-slate-blue w-[35%]"></div></div><span>3 SKU</span></div></td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-slate-blue w-[85%]"></div></div><span class="text-ink-porcelain">7 SKU</span></div></td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-lavender w-[95%]"></div></div><span class="text-ink-porcelain">8 SKU</span></div></td>
+<td class="py-2.5 pl-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-lavender w-[65%]"></div></div><span>5 SKU</span></div></td>
+</tr>
+<tr class="bg-accent-emerald/5">
+<td class="py-2.5 pr-3 text-accent-emerald font-semibold">5500-6999</td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-accent-emerald w-[75%]"></div></div><span class="text-accent-emerald font-semibold">6 SKU</span></div></td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-slate-blue w-[25%]"></div></div><span>2 SKU</span></div></td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-slate-blue w-[35%]"></div></div><span>3 SKU</span></div></td>
+<td class="py-2.5 px-3 text-ink-muted">1 SKU</td>
+<td class="py-2.5 pl-3 text-ink-muted">0 SKU</td>
+</tr>
+<tr>
+<td class="py-2.5 pr-3 text-ink-porcelain">7000-8999</td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-accent-emerald w-[30%]"></div></div><span>2 SKU</span></div></td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-slate-blue w-[80%]"></div></div><span class="text-ink-porcelain">6 SKU</span></div></td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-slate-blue w-[50%]"></div></div><span>4 SKU</span></div></td>
+<td class="py-2.5 px-3 text-ink-muted">0 SKU</td>
+<td class="py-2.5 pl-3 text-ink-muted">0 SKU</td>
+</tr>
+<tr>
+<td class="py-2.5 pr-3 text-ink-porcelain">9000 以上</td>
+<td class="py-2.5 px-3 text-ink-muted">0 SKU</td>
+<td class="py-2.5 px-3"><div class="flex items-center gap-2"><div class="w-12 h-1.5 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-slate-blue w-[90%]"></div></div><span class="text-ink-porcelain">7 SKU</span></div></td>
+<td class="py-2.5 px-3 text-ink-muted">1 SKU</td>
+<td class="py-2.5 px-3 text-ink-muted">0 SKU</td>
+<td class="py-2.5 pl-3 text-ink-muted">0 SKU</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Tab Content: 产品矩阵对比 -->
+<div class="tab-panel hidden overflow-x-auto" id="tab-matrix">
+<table class="w-full text-left border-collapse font-label-sm text-label-sm">
+<thead>
+<tr class="border-b border-divider-grid text-ink-muted">
+<th class="py-2 pr-3 font-medium">核心维度</th>
+<th class="py-2 px-3 font-medium text-accent-emerald">自身品牌</th>
+<th class="py-2 px-3 font-medium">品牌 B</th>
+<th class="py-2 px-3 font-medium">品牌 C</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-divider-grid tabular-nums">
+<tr><td class="py-2.5 pr-3 text-ink-porcelain">1.1kg 级镁锂轻薄机身</td><td class="py-2.5 px-3 text-accent-emerald">全系标配</td><td class="py-2.5 px-3 text-ink-porcelain">旗舰线标配</td><td class="py-2.5 px-3 text-ink-muted">缺失</td></tr>
+<tr><td class="py-2.5 pr-3 text-ink-porcelain">2.8K OLED 高刷护眼屏</td><td class="py-2.5 px-3 text-accent-emerald">85% 覆盖</td><td class="py-2.5 px-3 text-ink-porcelain">70% 覆盖</td><td class="py-2.5 px-3 text-ink-porcelain">55% 覆盖</td></tr>
+<tr><td class="py-2.5 pr-3 text-ink-porcelain">AI 端侧算力 NPU 45TOPS+</td><td class="py-2.5 px-3 text-accent-emerald">主力搭载</td><td class="py-2.5 px-3 text-ink-porcelain">全系搭载</td><td class="py-2.5 px-3 text-ink-muted">部分搭载</td></tr>
+</tbody>
+</table>
+</div>
+<!-- Tab Content: 竞争壁垒评估 -->
+<div class="tab-panel hidden grid grid-cols-1 sm:grid-cols-3 gap-3" id="tab-moat">
+<div class="p-3 rounded-lg bg-surface-recessed border border-border-hairline">
+<div class="font-label-sm text-label-sm text-ink-muted">供应链议价能力</div>
+<div class="font-headline-sm text-headline-sm text-ink-porcelain tabular-nums mt-1">72.5 <span class="font-label-sm text-label-sm text-accent-emerald">/ 100</span></div>
+</div>
+<div class="p-3 rounded-lg bg-surface-recessed border border-border-hairline">
+<div class="font-label-sm text-label-sm text-ink-muted">用户心智留存率</div>
+<div class="font-headline-sm text-headline-sm text-ink-porcelain tabular-nums mt-1">64.8%</div>
+</div>
+<div class="p-3 rounded-lg bg-surface-recessed border border-border-hairline">
+<div class="font-label-sm text-label-sm text-ink-muted">渠道复购贡献</div>
+<div class="font-headline-sm text-headline-sm text-ink-porcelain tabular-nums mt-1">31.2%</div>
+</div>
+</div>
+<!-- Tab Content: 市场份额 -->
+<div class="tab-panel hidden flex flex-col gap-2.5" id="tab-share">
+<div class="flex items-center justify-between font-label-sm text-label-sm"><span class="text-ink-porcelain">品牌 B 头部溢价</span><span class="tabular-nums text-ink-porcelain">28.5%</span></div>
+<div class="w-full h-2 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-slate-blue w-[28.5%]"></div></div>
+<div class="flex items-center justify-between font-label-sm text-label-sm"><span class="text-ink-porcelain">品牌 C 均衡对手</span><span class="tabular-nums text-ink-porcelain">24.8%</span></div>
+<div class="w-full h-2 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-slate-blue w-[24.8%]"></div></div>
+<div class="flex items-center justify-between font-label-sm text-label-sm"><span class="text-ink-porcelain">品牌 A 性价比</span><span class="tabular-nums text-ink-porcelain">19.6%</span></div>
+<div class="w-full h-2 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-lavender w-[19.6%]"></div></div>
+<div class="flex items-center justify-between font-label-sm text-label-sm"><span class="text-accent-emerald font-semibold">自身品牌</span><span class="tabular-nums text-accent-emerald font-semibold">14.2%</span></div>
+<div class="w-full h-2 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-accent-emerald w-[14.2%]"></div></div>
+<div class="flex items-center justify-between font-label-sm text-label-sm"><span class="text-ink-muted">品牌 D 价格战</span><span class="tabular-nums text-ink-muted">12.9%</span></div>
+<div class="w-full h-2 bg-surface-recessed rounded overflow-hidden"><div class="h-full bg-competitor-lavender w-[12.9%]"></div></div>
+</div>
+</div>
+</section>
+<!-- RIGHT RAIL (340px): Dual-Lens Strategic Verdict & Action Panel -->
+<aside class="md:col-span-2 xl:col-span-1 bg-surface-elevated border border-border-hairline rounded-lg p-4 flex flex-col gap-4">
+<!-- Top Verdict Header Card -->
+<div class="p-3.5 rounded-lg bg-surface-recessed border border-border-hairline flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-ink-muted">当前战略判定</span>
+<span class="px-2 py-0.5 rounded bg-accent-emerald/15 border border-accent-emerald/30 text-accent-emerald font-label-sm text-label-sm font-semibold" id="verdict-badge">差异化切入</span>
+</div>
+<div class="grid grid-cols-3 gap-2 pt-1 border-t border-divider-grid">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-ink-muted">综合竞争力</span>
+<span class="font-headline-sm text-headline-sm text-ink-porcelain tabular-nums" id="metric-comp">74.0</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-ink-muted">品牌溢价指数</span>
+<span class="font-headline-sm text-headline-sm text-ink-porcelain tabular-nums" id="metric-prem">48.0</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-ink-muted">最近欧氏距离</span>
+<span class="font-headline-sm text-headline-sm text-accent-emerald tabular-nums" id="metric-dist">21.4</span>
+</div>
+</div>
+</div>
+<!-- Segmented Lens Switcher -->
+<div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-surface-recessed border border-border-hairline">
+<button class="lens-btn py-1.5 rounded bg-surface-elevated text-accent-emerald font-label-sm text-label-sm font-semibold transition-colors" data-lens="jd" type="button">京东平台优化</button>
+<button class="lens-btn py-1.5 rounded text-ink-muted hover:text-ink-porcelain font-label-sm text-label-sm transition-colors" data-lens="brand" type="button">品牌战略调向</button>
+</div>
+<!-- Lens 1: 京东平台优化建议 -->
+<div class="flex flex-col gap-2" id="lens-jd">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-ink-porcelain font-semibold">京东平台优化建议</span>
+<span class="font-label-sm text-label-sm text-accent-emerald">执行优先级 Top 3</span>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-recessed border border-border-hairline flex flex-col gap-1">
+<div class="font-body-sm text-body-sm font-semibold text-ink-porcelain">1. 价位带卡位（主攻 5500-6999 空白带）</div>
+<p class="font-label-sm text-label-sm text-ink-muted leading-relaxed">集中资源投放 5999/6499 核心档位，避开 4000-5499 红海价格绞杀。</p>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-recessed border border-border-hairline flex flex-col gap-1">
+<div class="font-body-sm text-body-sm font-semibold text-ink-porcelain">2. 京准通攻防（守核心、抢长尾、避大词）</div>
+<p class="font-label-sm text-label-sm text-ink-muted leading-relaxed">守自身核心词、抢品牌 C 场景长尾、避开品牌 D 低价大词。</p>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-recessed border border-border-hairline flex flex-col gap-1">
+<div class="font-body-sm text-body-sm font-semibold text-ink-porcelain">3. 货架卖点排序与促销底线</div>
+<p class="font-label-sm text-label-sm text-ink-muted leading-relaxed">首图突出“1.1kg 镁锂轻薄 + 2.8K OLED”，大促直降底线控制在 6% 以内。</p>
+</div>
+</div>
+<!-- Lens 2: 品牌战略调向建议 -->
+<div class="flex flex-col gap-2 pt-2 border-t border-divider-grid" id="lens-brand">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-ink-porcelain font-semibold">品牌战略调向建议</span>
+<span class="font-label-sm text-label-sm text-ink-muted">中长期演进</span>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-recessed border border-border-hairline flex flex-col gap-1">
+<div class="font-body-sm text-body-sm font-semibold text-ink-porcelain">1. 心智定位</div>
+<p class="font-label-sm text-label-sm text-ink-muted leading-relaxed">由参数内卷转向轻薄高质感场景溢价，强化差旅办公人群心智。</p>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-recessed border border-border-hairline flex flex-col gap-1">
+<div class="font-body-sm text-body-sm font-semibold text-ink-porcelain">2. 产品线补位与精简</div>
+<p class="font-label-sm text-label-sm text-ink-muted leading-relaxed">削减 3999 以下低毛利 SKU，将研发资源向 6000 元档全能本倾斜。</p>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-recessed border border-border-hairline flex flex-col gap-1">
+<div class="font-body-sm text-body-sm font-semibold text-ink-porcelain">3. 高端壁垒建设优先级</div>
+<p class="font-label-sm text-label-sm text-ink-muted leading-relaxed">优先建立自研散热与 AI 会议降噪体验壁垒，逐步向 7500+ 渗透。</p>
+</div>
+</div>
+<!-- Compact Bottom Trigger Card: Gemini 反制预演 -->
+<div class="p-3 rounded-lg bg-surface-recessed border border-status-coral/40 flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-status-coral">bolt</span>
+<span class="font-label-sm text-label-sm text-status-coral font-semibold">Gemini 反制预演</span>
+</div>
+<span class="font-label-sm text-label-sm text-ink-muted" id="shock-status">待命</span>
+</div>
+<p class="font-label-sm text-label-sm text-ink-muted leading-relaxed" id="shock-preview">
+            若品牌 B 主力价位降价 -8%，建议维持 5999 档位不跟降，改以“赠送延保+定制内胆包”提升感知价值。
+          </p>
+</div>
+</aside>
+</div>
+</main>
+<!-- Footer -->
+<footer class="w-full bg-canvas-obsidian dark:bg-canvas-obsidian border-t border-border-hairline dark:border-border-hairline mt-auto">
+<div class="flex flex-col sm:flex-row justify-between items-center gap-2 w-full max-w-[1520px] mx-auto px-4 py-3">
+<span class="font-label-sm text-label-sm text-ink-muted dark:text-ink-muted">默认展示脱敏合成数据，本地导入数据仅在浏览器内计算</span>
+<a class="font-label-sm text-label-sm text-ink-muted hover:text-ink-porcelain transition-colors duration-150" href="#methodology">多维竞争力与竞争空间模型口径</a>
+</div>
+</footer>
+<!-- Interactive Vanilla JS for Cockpit Controls -->
+<script>
+    (function () {
+      const sliderProd = document.getElementById('slider-product-weight');
+      const sliderBrand = document.getElementById('slider-brand-weight');
+      const valProd = document.getElementById('val-product-weight');
+      const valBrand = document.getElementById('val-brand-weight');
+      const toggleShock = document.getElementById('toggle-shock');
+      const sliderShock = document.getElementById('slider-shock');
+
+      const bubbleSelf = document.getElementById('bubble-self');
+      const bubbleBrandB = document.getElementById('bubble-brandB');
+      const coordReadout = document.getElementById('coord-readout');
+      const metricComp = document.getElementById('metric-comp');
+      const metricPrem = document.getElementById('metric-prem');
+      const metricDist = document.getElementById('metric-dist');
+      const shockStatus = document.getElementById('shock-status');
+
+      function updateSimulation() {
+        const pw = parseInt(sliderProd.value, 10);
+        const bw = 100 - pw;
+        sliderBrand.value = bw;
+        valProd.textContent = pw + '%';
+        valBrand.textContent = bw + '%';
+
+        const shockActive = toggleShock.checked;
+        const shockVal = parseInt(sliderShock.value, 10);
+
+        // Recalculate self coordinates slightly based on weights
+        const selfX = (74 + (pw - 55) * 0.18).toFixed(1);
+        const selfY = (48 + (bw - 45) * 0.15).toFixed(1);
+        bubbleSelf.style.left = selfX + '%';
+        bubbleSelf.style.bottom = selfY + '%';
+
+        // Recalculate Brand B if shock active
+        const bX = shockActive ? (82 + Math.abs(shockVal) * 0.35).toFixed(1) : 82;
+        const bY = shockActive ? (86 + shockVal * 0.7).toFixed(1) : 86;
+        bubbleBrandB.style.left = bX + '%';
+        bubbleBrandB.style.bottom = bY + '%';
+
+        coordReadout.textContent = `自身坐标: (${selfX}, ${selfY})`;
+        metricComp.textContent = selfX;
+        metricPrem.textContent = selfY;
+
+        // Euclidean distance to Brand C (64, 66)
+        const dist = Math.sqrt(Math.pow(selfX - 64, 2) + Math.pow(selfY - 66, 2)).toFixed(1);
+        metricDist.textContent = dist;
+
+        shockStatus.textContent = shockActive ? `推演中 (${shockVal}%)` : '待命';
+        shockStatus.className = shockActive
+          ? 'font-label-sm text-label-sm text-status-coral font-semibold'
+          : 'font-label-sm text-label-sm text-ink-muted';
+      }
+
+      sliderProd.addEventListener('input', updateSimulation);
+      sliderBrand.addEventListener('input', function () {
+        const bw = parseInt(sliderBrand.value, 10);
+        sliderProd.value = 100 - bw;
+        updateSimulation();
+      });
+      toggleShock.addEventListener('change', updateSimulation);
+      sliderShock.addEventListener('input', updateSimulation);
+
+      // Tab Switcher
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          tabBtns.forEach(b => {
+            b.classList.remove('bg-surface-elevated', 'text-accent-emerald', 'font-semibold');
+            b.classList.add('text-ink-muted');
+          });
+          btn.classList.add('bg-surface-elevated', 'text-accent-emerald', 'font-semibold');
+          btn.classList.remove('text-ink-muted');
+
+          tabPanels.forEach(p => p.classList.add('hidden'));
+          document.getElementById('tab-' + target).classList.remove('hidden');
+        });
+      });
+
+      // Brand Focus List
+      const brandItems = document.querySelectorAll('.brand-item');
+      brandItems.forEach(item => {
+        item.addEventListener('click', () => {
+          brandItems.forEach(i => {
+            i.classList.remove('border-accent-emerald/60', 'bg-surface-recessed');
+            i.classList.add('border-border-hairline', 'bg-surface-recessed/60');
+          });
+          item.classList.remove('border-border-hairline', 'bg-surface-recessed/60');
+          item.classList.add('border-accent-emerald/60', 'bg-surface-recessed');
+        });
+      });
+
+      // Lens Switcher
+      const lensBtns = document.querySelectorAll('.lens-btn');
+      lensBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          lensBtns.forEach(b => {
+            b.classList.remove('bg-surface-elevated', 'text-accent-emerald', 'font-semibold');
+            b.classList.add('text-ink-muted');
+          });
+          btn.classList.add('bg-surface-elevated', 'text-accent-emerald', 'font-semibold');
+          btn.classList.remove('text-ink-muted');
+        });
+      });
+    })();
+  </script>
+</body></html>
