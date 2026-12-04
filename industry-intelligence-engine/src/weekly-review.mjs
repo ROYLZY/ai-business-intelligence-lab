@@ -51,18 +51,26 @@ function card(item, windowStart, windowEnd) {
   </article>`;
 }
 
+export function renderWeeklyReview(section, dateLink, review, draftMeta = null) {
+  const valid = validateWeeklyReview(review);
+  const prefix = draftMeta ? `AI 初稿预览（${draftMeta.model} · 未发布） · ` : '';
+  section.querySelector('#weekly-window').textContent =
+    prefix + '核验于 ' + valid.reviewedAt + ' · 查阅窗口 ' + valid.windowStart + ' 至 ' + valid.windowEnd;
+  dateLink.textContent = (draftMeta ? 'AI 初稿预览 · ' : '公开核验于 ') + valid.reviewedAt;
+  section.querySelector('#weekly-coverage').textContent = valid.coverage;
+  section.querySelector('#weekly-items').innerHTML = valid.items.map(item => card(item, valid.windowStart, valid.windowEnd)).join('');
+  section.classList.toggle('is-draft', Boolean(draftMeta));
+  return valid;
+}
+
 export async function loadWeeklyReview(section, dateLink) {
   const coverage = section.querySelector('#weekly-coverage');
   try {
     const response = await fetch(new URL('../data/weekly-review.json', import.meta.url), { cache: 'no-store' });
     if (!response.ok) throw new Error('Weekly review not available');
-    const review = validateWeeklyReview(await response.json());
-    section.querySelector('#weekly-window').textContent =
-      '核验于 ' + review.reviewedAt + ' · 查阅窗口 ' + review.windowStart + ' 至 ' + review.windowEnd;
-    dateLink.textContent = '公开核验于 ' + review.reviewedAt;
-    coverage.textContent = review.coverage;
-    section.querySelector('#weekly-items').innerHTML = review.items.map(item => card(item, review.windowStart, review.windowEnd)).join('');
+    return renderWeeklyReview(section, dateLink, await response.json());
   } catch {
     coverage.textContent = '暂时无法读取周度公开研判。可刷新页面重试。';
+    return null;
   }
 }

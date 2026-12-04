@@ -2,6 +2,7 @@ import { AS_OF, CHANNELS, DIMENSIONS, HORIZONS, INDUSTRY_GROUPS, MODEL_VERSION, 
 import { DEFAULT_SETTINGS, evaluate, lifecycle, percent, project, recommendedAction, scoreLabel } from './model.mjs';
 import { drawSparkline, drawTrend } from './chart.mjs';
 import { loadWeeklyReview } from './weekly-review.mjs';
+import { attachWeeklyDraftModal } from './weekly-draft-ui.mjs';
 
 const workspace = document.querySelector('#workspace');
 const chooser = document.querySelector('#industry');
@@ -398,4 +399,13 @@ function markCurrentSection() {
 window.addEventListener('hashchange', markCurrentSection);
 markCurrentSection();
 render();
-void loadWeeklyReview(document.querySelector('#weekly-review'), document.querySelector('#weekly-date'));
+const weeklySection = document.querySelector('#weekly-review');
+const weeklyDateLink = document.querySelector('#weekly-date');
+let publishedWeekly = null;
+loadWeeklyReview(weeklySection, weeklyDateLink).then(review => { publishedWeekly = review; });
+attachWeeklyDraftModal({
+  dialog,
+  section: weeklySection,
+  dateLink: weeklyDateLink,
+  getPublished: () => publishedWeekly,
+});

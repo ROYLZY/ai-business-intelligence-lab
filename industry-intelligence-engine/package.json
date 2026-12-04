@@ -1,10 +1,11 @@
 {
   "name": "industry-intelligence-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "python3 -m http.server 4202 --bind 127.0.0.1",
+    "dev": "node scripts/dev-server.mjs",
+    "draft:weekly": "node scripts/draft-weekly-review.mjs",
     "test": "node --test"
   },
   "engines": { "node": ">=22.18.0" }

@@ -17,13 +17,21 @@ AI Business Intelligence Lab 的行业研判工作台，面向战略、品类和
 
 「周度公开研判」读取 [data/weekly-review.json](data/weekly-review.json)，展示核验日期、查阅窗口和各证据的实际所属期。GitHub Pages 使用最近提交的公开快照。核验当天无新证据时，可标注覆盖缺口并保留有明确日期的背景。真实观察序列可用同口径、获授权的数据单独对照。
 
-## 本机运行
+## 本机运行与 Gemini 周度研判起草
 
 ```sh
-python3 -m http.server 4202 --bind 127.0.0.1
+npm run dev
 ```
 
 打开 [本地工作台](http://127.0.0.1:4202/) 。Node.js 22.18 或更新版本可运行 `node --test`。
+
+复制 `.env.example` 为 `.env.local` 并填入 `GEMINI_API_KEY` 后，可在页面点击「AI 起草初稿」或运行命令行脚本：
+
+```sh
+npm run draft:weekly -- --input sources.json --output data/weekly-review.draft.json
+```
+
+系统调用 Gemini Interactions API（默认 `gemini-4-hydrogen`）提炼结构化初稿，并通过来源白名单与日期口径校验拦截伪造链接；人工审核后再替换 `data/weekly-review.json` 发布。线上 GitHub Pages 提供预录起草示例。
 
 ## 部署与许可
 

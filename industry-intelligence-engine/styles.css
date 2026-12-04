@@ -339,7 +339,24 @@ a { color: inherit; text-decoration: none; }
 }
 
 .weekly-review { margin: 22px 0; }
-.weekly-review .lower-head { align-items: baseline; }
+.weekly-review .lower-head { align-items: center; gap: 8px; }
+.weekly-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.weekly-draft-btn { padding: 5px 10px; min-height: 31px; font-size: 12px; }
+.weekly-review.is-draft .weekly-item { border-color: #9cb8a2; background: #f6faf6; }
+.draft-body { display: grid; gap: 11px; }
+.draft-status { padding: 8px 10px; border: 1px solid #d5cab3; border-radius: 8px; background: #faf6ec; color: #6a5328; font-size: 12px; }
+.draft-status.ready { border-color: #b7cfb9; background: #eef6ef; color: var(--green); }
+.draft-label { display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
+.draft-label textarea { width: 100%; border: 1px solid #c3d0c4; border-radius: 8px; background: #fff; color: var(--ink); padding: 8px; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+.draft-actions, .draft-result-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.draft-message { font-size: 12px; color: var(--green); }
+.draft-message.error { color: #a43b2c; }
+.draft-guard { padding: 7px 9px; border: 1px solid #dcc4a2; border-radius: 7px; background: #fbf4e8; color: #744e1d; font-size: 12px; margin-bottom: 8px; }
+.draft-result-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.draft-cards { display: grid; gap: 8px; max-height: 280px; overflow-y: auto; }
+.draft-card { border: 1px solid #d8e1d7; border-radius: 8px; padding: 10px; background: #fff; display: grid; gap: 4px; font-size: 12px; }
+.draft-card h4 { font-size: 13.5px; margin: 0; }
+.draft-card p { margin: 0; line-height: 1.55; }
 #weekly-coverage { margin-bottom: 10px; color: var(--muted); font-size: 13px; }
 .weekly-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(280px,100%),1fr)); gap: 10px; }
 .weekly-item { display: grid; align-content: start; gap: 6px; min-width: 0; border: 1px solid #dbe3d9; border-radius: 10px; background: #fdfefa; padding: 12px; }
