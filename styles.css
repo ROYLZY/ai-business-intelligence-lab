@@ -4,8 +4,8 @@
 
   --bg: #f2f5fb;
   --glass: rgba(255, 255, 255, 0.58);
-  --glass-strong: rgba(255, 255, 255, 0.8);
-  --glass-border: rgba(255, 255, 255, 0.82);
+  --glass-strong: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.84);
   --hairline: rgba(15, 23, 42, 0.085);
   --text: #111827;
   --text-soft: rgba(17, 24, 39, 0.68);
@@ -23,7 +23,7 @@
 html[data-theme="dark"] {
   --bg: #070b14;
   --glass: rgba(20, 28, 46, 0.56);
-  --glass-strong: rgba(26, 36, 58, 0.74);
+  --glass-strong: rgba(26, 36, 58, 0.76);
   --glass-border: rgba(255, 255, 255, 0.14);
   --hairline: rgba(255, 255, 255, 0.09);
   --text: #f5f8ff;
@@ -125,7 +125,7 @@ body {
   padding: 0 28px;
 }
 
-/* Liquid Glass 顶部导航 */
+/* Liquid Glass 顶部导航 + RL 决策坐标专属 Logo */
 .nav-wrap {
   position: sticky;
   top: 16px;
@@ -140,8 +140,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 54px;
-  padding: 0 20px;
+  height: 58px;
+  padding: 0 18px;
   border-radius: 999px;
   background: var(--glass-strong);
   backdrop-filter: blur(28px) saturate(190%);
@@ -151,17 +151,40 @@ body {
 }
 
 .brand {
-  font-size: 15px;
-  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
   color: var(--text);
   text-decoration: none;
-  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
-.brand span {
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  display: block;
+  flex-shrink: 0;
+  border-radius: 9px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.12;
+}
+
+.brand-text strong {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand-text span {
+  font-size: 10.5px;
+  font-family: var(--font-mono);
   color: var(--text-dim);
-  font-weight: 400;
+  letter-spacing: 0.04em;
 }
 
 .nav-right {
@@ -207,42 +230,26 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-/* 首屏 Hero */
+/* 首屏 Hero：纯粹、克制、主标题稳坐 C 位 */
 .hero {
-  padding: 72px 0 40px;
+  padding: 78px 0 44px;
   text-align: center;
-}
-
-.hero-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: var(--glass-strong);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(20px);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent);
-  margin-bottom: 22px;
 }
 
 .hero h1 {
   margin: 0 auto;
-  max-width: 820px;
-  font-size: clamp(38px, 5.6vw, 68px);
-  line-height: 1.05;
-  letter-spacing: -0.042em;
-  font-weight: 700;
+  max-width: 860px;
+  font-size: clamp(40px, 5.8vw, 72px);
+  line-height: 1.04;
+  letter-spacing: -0.044em;
+  font-weight: 750;
 }
 
 .hero-lead {
-  margin: 18px auto 30px;
-  max-width: 560px;
+  margin: 20px auto 30px;
+  max-width: 620px;
   font-size: 17px;
-  line-height: 1.62;
+  line-height: 1.65;
   color: var(--text-soft);
 }
 
@@ -251,6 +258,7 @@ button:focus-visible {
   gap: 12px;
   flex-wrap: wrap;
   justify-content: center;
+  margin-bottom: 26px;
 }
 
 .btn-blue {
@@ -296,6 +304,24 @@ button:focus-visible {
 .btn-glass:hover {
   transform: translateY(-1px);
   border-color: var(--accent);
+}
+
+.mode-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.mode-tag {
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-soft);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px);
 }
 
 /* 四步决策链路脉冲轨道 */
@@ -401,7 +427,7 @@ html[data-theme="dark"] .pipe-node {
   display: block;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-soft);
   line-height: 1.45;
 }
@@ -456,7 +482,7 @@ html[data-theme="dark"] .pipe-node {
 
 .show-copy h2 {
   margin: 0 0 8px;
-  font-size: clamp(25px, 3vw, 34px);
+  font-size: clamp(25px, 3vw, 33px);
   line-height: 1.15;
   letter-spacing: -0.03em;
   font-weight: 700;
@@ -484,17 +510,37 @@ html[data-theme="dark"] .pipe-node {
   margin-bottom: 22px;
 }
 
+.try-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
 .try-card h3 {
-  margin: 0 0 6px;
-  font-size: 13px;
+  margin: 0;
+  font-size: 13.5px;
   font-weight: 650;
   color: var(--text);
+}
+
+.scene-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  white-space: nowrap;
 }
 
 .try-card p {
   margin: 0 0 12px;
   font-size: 12.5px;
-  line-height: 1.55;
+  line-height: 1.58;
   color: var(--text-soft);
 }
 
@@ -514,7 +560,7 @@ html[data-theme="dark"] .pipe-node {
 .kpi-pill dt {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--text);
 }
@@ -608,7 +654,7 @@ html[data-theme="dark"] .pipe-node {
   backdrop-filter: blur(18px);
 }
 
-/* 页脚（免责声明唯一收纳处） */
+/* 页脚（免责声明唯一收纳处 + RL 个人签章） */
 .site-footer {
   border-top: 1px solid var(--hairline);
   padding: 28px 0 56px;
@@ -618,6 +664,20 @@ html[data-theme="dark"] .pipe-node {
   gap: 16px;
   font-size: 12px;
   color: var(--text-dim);
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-logo {
+  width: 22px;
+  height: 22px;
+  display: block;
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 
 .site-footer a {
@@ -675,7 +735,7 @@ html[data-theme="dark"] .pipe-node {
     display: none;
   }
   .hero {
-    padding: 48px 0 32px;
+    padding: 52px 0 32px;
   }
   .hero-lead {
     font-size: 15px;
