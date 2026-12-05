@@ -1,162 +1,209 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Roy Liu 的商业智能作品集，展示可操作、可解释、可复算的战略与增长决策模型。">
-  <meta name="theme-color" content="#0d1421">
+  <meta name="theme-color" content="#f2f5fb">
   <link rel="icon" href="data:,">
   <title>AI Business Intelligence Lab · Roy Liu</title>
   <link rel="stylesheet" href="styles.css">
   <script src="links.js" defer></script>
+  <script src="site.js" defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="./">Roy Liu<span> / Lab</span></a>
-      <nav aria-label="作品集导航">
-        <a href="#project">代表作品</a>
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <header class="nav-wrap">
+    <div class="glass-nav">
+      <a class="brand" href="./">Roy Liu <span>/ AI BI Lab</span></a>
+      <nav class="nav-right" aria-label="作品集导航">
+        <a href="#pipeline">决策链路</a>
+        <a href="#gallery">四大模型</a>
         <a href="https://github.com/ROYLZY" rel="me">GitHub</a>
+        <button class="mode-pill" id="modeBtn" type="button" aria-pressed="false">深色玻璃</button>
       </nav>
     </div>
   </header>
 
-  <main class="wrap">
-    <section class="intro" aria-labelledby="lab-title">
-      <h1 id="lab-title">AI Business<br class="title-break"> Intelligence Lab</h1>
-      <p>Roy Liu 的商业智能与战略决策作品集。用可交互的模型拆解经营问题、比较策略，并保留决策依据。</p>
+  <main class="wrap" id="lab-title">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="hero-pill">全域营销与战略决策矩阵 · 4 个可复算模型</div>
+      <h1 id="hero-heading">AI Business<br>Intelligence Lab</h1>
+      <p class="hero-lead">将行业研判、竞争卡位、预算推演与精准投流词包做成 4 个透明可交互的商业决策模型。</p>
+      <div class="hero-cta">
+        <a class="btn-blue" href="#gallery">体验全部作品</a>
+        <a class="btn-glass" href="https://github.com/ROYLZY" rel="me">访问 GitHub</a>
+      </div>
     </section>
 
-    <article class="project" id="project" aria-labelledby="project-title">
-      <div class="project-copy">
-        <p class="category">营销增长</p>
-        <h2 id="project-title">全域策略<br class="project-break">营销沙盘</h2>
-        <p class="question">预算相同，换一种打法会怎样？</p>
-        <p class="description">给多条品线分配预算与承接容量，比较三种获客策略在基准和压力情景下的成交与效率。每次推演都可以导出和复算。</p>
-        <div class="actions">
-          <a class="primary" href="../marketing-strategy-sandbox/">打开交互演示</a>
-          <a class="secondary" data-method href="../marketing-strategy-sandbox/#decision">看模型方法</a>
-        </div>
-        <a class="source" data-public-source href="https://github.com/ROYLZY/marketing-strategy-sandbox" hidden>查看 GitHub 源码</a>
-      </div>
-      <figure class="project-preview">
-        <a href="../marketing-strategy-sandbox/" aria-label="打开全域策略营销沙盘">
-          <img src="assets/sandbox.webp" width="1200" height="900"
-            alt="沙盘的深色工作台，左侧为预算和策略控制，右侧为基准与压力曲线，下方对照经营指标">
+    <section class="pipeline-shell" id="pipeline" aria-label="四步经营决策链路">
+      <div class="pipeline-track">
+        <a class="pipe-node active" href="#industry-intelligence-engine" data-target="industry-intelligence-engine">
+          <div class="pipe-head">
+            <span class="pipe-dot">01</span>
+            <span class="pipe-cat">战略管理</span>
+          </div>
+          <strong>看行业 · 趋势洞察</strong>
+          <span class="pipe-metric">2 条初稿 · 白名单校验</span>
         </a>
-        <figcaption><span>产品实装</span><span>交互演示 · 合成数据</span></figcaption>
-      </figure>
-    </article>
-
-    <section class="example" aria-labelledby="example-title">
-      <div>
-        <h2 id="example-title">试一次预算调整</h2>
-        <p>在默认组合中，将参考预算从 30 万元降至 22.5 万元，模型推荐由「覆盖优先」转为「均衡增长」。打开演示点选 75% 即可复现。</p>
-      </div>
-      <dl>
-        <div><dt>¥300,000</dt><dd>覆盖优先</dd></div>
-        <div><dt>¥225,000</dt><dd>均衡增长</dd></div>
-      </dl>
-    </section>
-    <article class="project project-following" id="keyword-semantic-engine" aria-labelledby="keyword-project-title">
-      <div class="project-copy">
-        <p class="category">营销增长</p>
-        <h2 id="keyword-project-title">关键词五维<br class="project-break">语义决策引擎</h2>
-        <p class="question">哪些长尾搜索词值得分给这个 SKU？</p>
-        <p class="description">将商智热搜词和京准通关键词匹配到多个 SKU，按消费场景、价格、品牌、配置和购买意向解释入选或排除原因，并导出核心词包。</p>
-        <div class="actions">
-          <a class="primary" href="./demos/keyword-semantic-engine/">打开交互演示</a>
-          <a class="secondary" href="https://github.com/ROYLZY/ai-business-intelligence-lab/blob/main/keyword-semantic-engine/docs/methodology.md">看模型方法</a>
-        </div>
-        <a class="source" href="https://github.com/ROYLZY/ai-business-intelligence-lab/tree/main/keyword-semantic-engine">查看 GitHub 源码</a>
-      </div>
-      <figure class="project-preview">
-        <a href="./demos/keyword-semantic-engine/" aria-label="打开关键词五维语义决策引擎">
-          <img src="assets/keyword-engine.webp" width="1200" height="833" loading="lazy"
-            alt="关键词匹配工作台，左侧为来源和 SKU 清单，中央为长尾词关系图，右侧显示五维评分和证据">
+        <a class="pipe-node" href="#competitive-intelligence-engine" data-target="competitive-intelligence-engine">
+          <div class="pipe-head">
+            <span class="pipe-dot">02</span>
+            <span class="pipe-cat">战略管理</span>
+          </div>
+          <strong>查竞品 · 竞争卡位</strong>
+          <span class="pipe-metric">5500–6999 · 空白带</span>
         </a>
-        <figcaption><span>多 SKU 长尾词匹配 · Gemini 词典扩展</span><span>交互演示 · 合成数据</span></figcaption>
-      </figure>
-    </article>
-
-    <section class="example" aria-labelledby="keyword-example-title">
-      <div>
-        <h2 id="keyword-example-title">试一次 AI 语义词典扩展</h2>
-        <p>在 3C 口语样本中，打开「AI 补词典」载入 Gemini 预录快照并采纳词条，核心词召回从 0/9 升至 9/9，价格冲突与售后词零误入。</p>
-      </div>
-      <dl>
-        <div><dt>0 → 9</dt><dd>口语核心词召回</dd></div>
-        <div><dt>0 误入</dt><dd>规则护栏保持</dd></div>
-      </dl>
-    </section>
-    <article class="project project-following" id="industry-intelligence-engine" aria-labelledby="industry-project-title">
-      <div class="project-copy">
-        <p class="category">战略管理</p>
-        <h2 id="industry-project-title">AI 行业趋势<br class="project-break">洞察引擎</h2>
-        <p class="question">行业变化由什么驱动，企业应该先验证什么？</p>
-        <p class="description">在 3C 电商、全域零售与数码科技之间切换，比较多来源信号和反例，检验不同情景下的行动条件，并导出可复算的研判。</p>
-        <div class="actions">
-          <a class="primary" href="./industry-intelligence-engine/">打开交互演示</a>
-          <a class="secondary" href="https://github.com/ROYLZY/ai-business-intelligence-lab/blob/main/industry-intelligence-engine/docs/methodology.md">看模型方法</a>
-        </div>
-        <a class="source" href="https://github.com/ROYLZY/ai-business-intelligence-lab/tree/main/industry-intelligence-engine">查看 GitHub 源码</a>
-      </div>
-      <figure class="project-preview">
-        <a href="./industry-intelligence-engine/" aria-label="打开 AI 行业趋势洞察引擎">
-          <img src="assets/industry-intelligence-engine.webp" width="1200" height="783" loading="lazy"
-            alt="浅色行业研判工作台，左侧可切换平台及经营链路，右侧呈现信号评分、情景曲线和行动判断">
+        <a class="pipe-node" href="#project" data-target="project">
+          <div class="pipe-head">
+            <span class="pipe-dot">03</span>
+            <span class="pipe-cat">营销增长</span>
+          </div>
+          <strong>控预算 · 营销沙盘</strong>
+          <span class="pipe-metric">¥300k → ¥225k · 策略切换</span>
         </a>
-        <figcaption><span>电商与数码科技 · Gemini 周度研判</span><span>交互演示 · 合成推演</span></figcaption>
-      </figure>
-    </article>
-
-    <section class="example" aria-labelledby="industry-example-title">
-      <div>
-        <h2 id="industry-example-title">试一次周度研判 AI 起草</h2>
-        <p>进入「周度公开研判」点击「AI 起草初稿」并载入 Gemini 预录示例，系统将公开财报与平台案例提炼为结构化研判卡片，并自动拦截不在提交白名单中的来源链接。</p>
+        <a class="pipe-node" href="#keyword-semantic-engine" data-target="keyword-semantic-engine">
+          <div class="pipe-head">
+            <span class="pipe-dot">04</span>
+            <span class="pipe-cat">营销增长</span>
+          </div>
+          <strong>落词包 · 语义引擎</strong>
+          <span class="pipe-metric">0 → 9 召回 · 0 误入</span>
+        </a>
       </div>
-      <dl>
-        <div><dt>2 条初稿</dt><dd>事实 · 驱动 · 验证</dd></div>
-        <div><dt>白名单校验</dt><dd>伪造链接自动拦截</dd></div>
-      </dl>
     </section>
 
-    <article class="project project-following" id="competitive-intelligence-engine" aria-labelledby="competitive-project-title">
-      <div class="project-copy">
-        <p class="category">战略管理</p>
-        <h2 id="competitive-project-title">AI 竞争战略<br class="project-break">分析系统</h2>
-        <p class="question">该正面竞争、差异化切入，还是避开红海？</p>
-        <p class="description">通过六维竞争力坐标与竞争空间模型定位自身与对手，识别高潜空白价位带，联动输出京东平台优化与品牌战略调向动作，并支持 Gemini 反制推演。</p>
-        <div class="actions">
-          <a class="primary" href="./demos/competitive-intelligence-engine/">打开交互演示</a>
-          <a class="secondary" href="https://github.com/ROYLZY/ai-business-intelligence-lab/blob/main/competitive-intelligence-engine/docs/methodology.md">看模型方法</a>
+    <section class="gallery-list" id="gallery" aria-label="代表作品">
+      <article class="glass-showcase" id="industry-intelligence-engine" aria-labelledby="industry-project-title">
+        <div class="show-copy">
+          <div class="show-meta"><span class="mono">01 看行业</span><span>战略管理</span></div>
+          <h2 id="industry-project-title">AI 行业趋势洞察引擎</h2>
+          <p class="show-question">行业变化由什么驱动，企业应该先验证什么？</p>
+          <p class="show-desc">在 3C 电商、全域零售与数码科技之间切换，比较多来源信号和反例，检验不同情景下的行动条件，并导出可复算的研判。</p>
+          <div class="try-card">
+            <h3>试一次周度研判 AI 起草</h3>
+            <p>进入「周度公开研判」点击「AI 起草初稿」并载入 Gemini 预录示例，将公开财报与平台案例提炼为结构化研判卡片，并自动拦截不在白名单中的来源链接。</p>
+            <dl class="kpi-pills">
+              <div class="kpi-pill"><dt>2 条初稿</dt><dd>事实 · 驱动 · 验证</dd></div>
+              <div class="kpi-pill"><dt>白名单校验</dt><dd>伪造链接自动拦截</dd></div>
+            </dl>
+          </div>
+          <div class="show-actions">
+            <a class="btn-blue" href="./industry-intelligence-engine/">打开交互演示</a>
+            <a class="btn-glass" href="https://github.com/ROYLZY/ai-business-intelligence-lab/blob/main/industry-intelligence-engine/docs/methodology.md">看模型方法</a>
+            <a class="src-a" href="https://github.com/ROYLZY/ai-business-intelligence-lab/tree/main/industry-intelligence-engine">查看源码 ↗</a>
+          </div>
         </div>
-        <a class="source" href="https://github.com/ROYLZY/ai-business-intelligence-lab/tree/main/competitive-intelligence-engine">查看 GitHub 源码</a>
-      </div>
-      <figure class="project-preview">
-        <a href="./demos/competitive-intelligence-engine/" aria-label="打开 AI 竞争战略分析系统">
-          <img src="assets/competitive-engine.webp" width="1200" height="833" loading="lazy"
-            alt="浅色苹果毛玻璃战略驾驶舱，中央为二维竞争态势圆形气泡图与价格带分布，右侧为京东平台与品牌战略双视角建议">
-        </a>
-        <figcaption><span>竞争态势与双视角策略</span><span>交互演示 · 合成数据</span></figcaption>
-      </figure>
-    </article>
+        <figure class="tilt-stage">
+          <a class="tilt-frame" href="./industry-intelligence-engine/" aria-label="打开 AI 行业趋势洞察引擎">
+            <img src="assets/industry-intelligence-engine.webp" width="1200" height="783"
+              alt="浅色行业研判工作台，左侧可切换平台及经营链路，右侧呈现信号评分、情景曲线和行动判断">
+            <div class="tilt-sheen" aria-hidden="true"></div>
+            <figcaption class="frame-caption"><span>电商与数码科技 · Gemini 周度研判</span><span>交互演示 · 合成推演</span></figcaption>
+          </a>
+        </figure>
+      </article>
 
-    <section class="example" aria-labelledby="competitive-example-title">
-      <div>
-        <h2 id="competitive-example-title">试一次竞品降价冲击推演</h2>
-        <p>在 3C 笔记本赛道开启「假设品牌 B 主力价位降价 -8%」，地图实时显示品牌溢价回落轨迹，右侧同步生成不盲目跟降、守住 5500-6999 空白带的双视角反制建议。</p>
-      </div>
-      <dl>
-        <div><dt>5500–6999</dt><dd>高潜空白卡位带</dd></div>
-        <div><dt>差异化切入</dt><dd>京东 × 品牌双视角</dd></div>
-      </dl>
+      <article class="glass-showcase reverse" id="competitive-intelligence-engine" aria-labelledby="competitive-project-title">
+        <div class="show-copy">
+          <div class="show-meta"><span class="mono">02 查竞品</span><span>战略管理</span></div>
+          <h2 id="competitive-project-title">AI 竞争战略分析系统</h2>
+          <p class="show-question">该正面竞争、差异化切入，还是避开红海？</p>
+          <p class="show-desc">通过六维竞争力坐标与竞争空间模型定位自身与对手，识别高潜空白价位带，联动输出京东平台优化与品牌战略调向动作，并支持 Gemini 反制推演。</p>
+          <div class="try-card">
+            <h3>试一次竞品降价冲击推演</h3>
+            <p>在 3C 笔记本赛道开启「假设品牌 B 主力价位降价 -8%」，地图实时显示品牌溢价回落轨迹，右侧同步生成守住 5500–6999 空白带的双视角反制建议。</p>
+            <dl class="kpi-pills">
+              <div class="kpi-pill"><dt>5500–6999</dt><dd>高潜空白卡位带</dd></div>
+              <div class="kpi-pill"><dt>差异化切入</dt><dd>京东 × 品牌双视角</dd></div>
+            </dl>
+          </div>
+          <div class="show-actions">
+            <a class="btn-blue" href="./demos/competitive-intelligence-engine/">打开交互演示</a>
+            <a class="btn-glass" href="https://github.com/ROYLZY/ai-business-intelligence-lab/blob/main/competitive-intelligence-engine/docs/methodology.md">看模型方法</a>
+            <a class="src-a" href="https://github.com/ROYLZY/ai-business-intelligence-lab/tree/main/competitive-intelligence-engine">查看源码 ↗</a>
+          </div>
+        </div>
+        <figure class="tilt-stage">
+          <a class="tilt-frame" href="./demos/competitive-intelligence-engine/" aria-label="打开 AI 竞争战略分析系统">
+            <img src="assets/competitive-engine.webp" width="1200" height="833" loading="lazy"
+              alt="浅色苹果毛玻璃战略驾驶舱，中央为二维竞争态势圆形气泡图与价格带分布，右侧为京东平台与品牌战略双视角建议">
+            <div class="tilt-sheen" aria-hidden="true"></div>
+            <figcaption class="frame-caption"><span>竞争态势与双视角策略</span><span>交互演示 · 合成数据</span></figcaption>
+          </a>
+        </figure>
+      </article>
+
+      <article class="glass-showcase" id="project" aria-labelledby="project-title">
+        <div class="show-copy">
+          <div class="show-meta"><span class="mono">03 控预算</span><span>营销增长</span></div>
+          <h2 id="project-title">全域策略营销沙盘</h2>
+          <p class="show-question">预算相同，换一种打法会怎样？</p>
+          <p class="show-desc">给多条品线分配预算与承接容量，基于凹形边际递减与边际 ROAS 比较三种获客策略在基准和压力情景下的成交与效率，每次推演均可导出复算。</p>
+          <div class="try-card">
+            <h3>试一次预算调整</h3>
+            <p>在默认组合中，将参考预算从 30 万元降至 22.5 万元，模型推荐由「覆盖优先」转为「均衡增长」。打开演示点选 75% 即可复现。</p>
+            <dl class="kpi-pills">
+              <div class="kpi-pill"><dt>¥300,000</dt><dd>覆盖优先</dd></div>
+              <div class="kpi-pill"><dt>¥225,000</dt><dd>均衡增长</dd></div>
+            </dl>
+          </div>
+          <div class="show-actions">
+            <a class="btn-blue" href="../marketing-strategy-sandbox/">打开交互演示</a>
+            <a class="btn-glass" data-method href="../marketing-strategy-sandbox/#decision">看模型方法</a>
+            <a class="src-a" data-public-source href="https://github.com/ROYLZY/marketing-strategy-sandbox" hidden>查看源码 ↗</a>
+          </div>
+        </div>
+        <figure class="tilt-stage">
+          <a class="tilt-frame" href="../marketing-strategy-sandbox/" aria-label="打开全域策略营销沙盘">
+            <img src="assets/sandbox.webp" width="1200" height="900" loading="lazy"
+              alt="沙盘的深色工作台，左侧为预算和策略控制，右侧为基准与压力曲线，下方对照经营指标">
+            <div class="tilt-sheen" aria-hidden="true"></div>
+            <figcaption class="frame-caption"><span>凹形边际递减 · 边际 ROAS</span><span>交互演示 · 合成数据</span></figcaption>
+          </a>
+        </figure>
+      </article>
+
+      <article class="glass-showcase reverse" id="keyword-semantic-engine" aria-labelledby="keyword-project-title">
+        <div class="show-copy">
+          <div class="show-meta"><span class="mono">04 落词包</span><span>营销增长</span></div>
+          <h2 id="keyword-project-title">关键词五维语义决策引擎</h2>
+          <p class="show-question">哪些长尾搜索词值得分给这个 SKU？</p>
+          <p class="show-desc">将商智热搜词和京准通关键词匹配到多个 SKU，按消费场景、价格、品牌、配置和购买意向解释入选或排除原因，并导出核心词包。</p>
+          <div class="try-card">
+            <h3>试一次 AI 语义词典扩展</h3>
+            <p>在 3C 口语样本中，打开「AI 补词典」载入 Gemini 预录快照并采纳词条，核心词召回从 0/9 升至 9/9，价格冲突与售后词零误入。</p>
+            <dl class="kpi-pills">
+              <div class="kpi-pill"><dt>0 → 9</dt><dd>口语核心词召回</dd></div>
+              <div class="kpi-pill"><dt>0 误入</dt><dd>规则护栏保持</dd></div>
+            </dl>
+          </div>
+          <div class="show-actions">
+            <a class="btn-blue" href="./demos/keyword-semantic-engine/">打开交互演示</a>
+            <a class="btn-glass" href="https://github.com/ROYLZY/ai-business-intelligence-lab/blob/main/keyword-semantic-engine/docs/methodology.md">看模型方法</a>
+            <a class="src-a" href="https://github.com/ROYLZY/ai-business-intelligence-lab/tree/main/keyword-semantic-engine">查看源码 ↗</a>
+          </div>
+        </div>
+        <figure class="tilt-stage">
+          <a class="tilt-frame" href="./demos/keyword-semantic-engine/" aria-label="打开关键词五维语义决策引擎">
+            <img src="assets/keyword-engine.webp" width="1200" height="833" loading="lazy"
+              alt="关键词匹配工作台，左侧为来源和 SKU 清单，中央为长尾词关系图，右侧显示五维评分和证据">
+            <div class="tilt-sheen" aria-hidden="true"></div>
+            <figcaption class="frame-caption"><span>多 SKU 长尾词匹配 · Gemini 词典扩展</span><span>交互演示 · 合成数据</span></figcaption>
+          </a>
+        </figure>
+      </article>
     </section>
   </main>
 
   <footer class="wrap site-footer">
-    <span>Roy Liu</span>
-    <a href="#lab-title">回到顶部</a>
+    <span>Roy Liu · 全部演示均采用合成或脱敏公开样本数据</span>
+    <a href="#lab-title">回到顶部 ↑</a>
   </footer>
 </body>
 </html>
