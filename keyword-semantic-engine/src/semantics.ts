@@ -12,8 +12,8 @@ type Candidate = { key: string; text: string; evidence: Evidence[]; sources: num
 type Lexicon = LexiconItem[];
 
 const afterSales = /维修|售后|退货|换货|保修|驱动下载|清理教程|故障|拆机教程|换电池|维修点|返修/;
-const comparisonWords = /怎么选|如何选|哪个好|哪款|对比|推荐|测评|性价比|什么牌子/;
-const purchaseWords = /怎么买|购买|哪里买|到手价|多少钱|价格|现货|优惠|值不值得买/;
+const comparisonWords = /怎么选|如何选|哪个好|哪款|选哪个|选什么|选多大|够不够|够用吗|够吗|合适|对比|推荐|测评|性价比|什么牌子/;
+const purchaseWords = /怎么买|买什么|该买什么|购买|哪里买|到手价|多少钱|价格|现货|优惠|值不值得买|京东自营/;
 
 function lexicon(dictionary: Dictionary, aiEntries: { canonical: string; alias: string }[] = []): Lexicon {
   const baseItems: LexiconItem[] = Object.entries(dictionary).flatMap(([label, aliases]) => [label, ...aliases]
@@ -111,7 +111,7 @@ function budget(text: string): Budget | null {
 
 function numericSpecs(text: string): NumericSpec[] {
   const found: NumericSpec[] = [];
-  const re = /(\d+(?:\.\d+)?)(tb|gb|g)(内存|运存|显存|存储|硬盘|固态|ssd)?/g;
+  const re = /(\d+(?:\.\d+)?)(tb|gb|g)(?:统一)?(内存|运存|显存|存储|硬盘|固态|ssd)?/g;
   for (const match of text.matchAll(re)) {
     const starts = match.index ?? 0;
     if (/\d/.test(text[starts - 1] ?? '')) continue;
@@ -123,7 +123,7 @@ function numericSpecs(text: string): NumericSpec[] {
     if (!field && ![4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 256, 512, 1024, 2048, 4096].includes(n)) continue;
     const kind = field === '显存' ? '显存'
       : field ? /内存|运存/.test(field) ? '内存' : '存储'
-        : match[2] === 'tb' || n >= 128 ? '存储' : '内存';
+        : match[2] === 'tb' || n >= 256 ? '存储' : '内存';
     found.push({ kind, value: n, min: /至少|不低于|≥/.test(prefix) || /^(及以上|以上)/.test(suffix),
       text: match[0], negative: markedNegative(text, starts) });
   }
@@ -189,13 +189,40 @@ function specHit(terms: Occurrence[], numbers: NumericSpec[], inventory: ReturnT
       missing.push((item.negative ? '排除 ' : '') + item.label);
     }
   }
+  const byKind = new Map<string, NumericSpec[]>();
   for (const item of numbers) {
-    const values = inventory.specs.filter(spec => spec.kind === item.kind && !spec.negative).map(spec => spec.value);
-    if (!values.length) { missing.push(item.text); continue; }
-    const passes = values.filter(value => item.negative ? value !== item.value : item.min ? value >= item.value : value === item.value);
-    if (!passes.length) conflicts.push(item.text);
-    else if (passes.length !== values.length) missing.push(item.text);
-    else matched.push(item.text);
+    const group = byKind.get(item.kind) ?? [];
+    group.push(item);
+    byKind.set(item.kind, group);
+  }
+  for (const [kind, items] of byKind) {
+    const values = inventory.specs.filter(spec => spec.kind === kind && !spec.negative).map(spec => spec.value);
+    if (!values.length) {
+      for (const item of items) missing.push(item.text);
+      continue;
+    }
+    const positives = items.filter(item => !item.negative);
+    const negatives = items.filter(item => item.negative);
+    for (const item of negatives) {
+      const passes = values.filter(value => value !== item.value);
+      if (!passes.length) conflicts.push(item.text);
+      else if (passes.length !== values.length) missing.push(item.text);
+      else matched.push(item.text);
+    }
+    const distinctPositives = new Set(positives.map(item => item.value));
+    if (distinctPositives.size > 1) {
+      // 同维多值对比（如「64GB 和 128GB 怎么选」）：命中其一即视为可承接该选型对比
+      const hitItem = positives.find(item => values.some(value => item.min ? value >= item.value : value === item.value));
+      if (hitItem) matched.push(hitItem.text);
+      else conflicts.push(positives.map(item => item.text).join('/'));
+    } else {
+      for (const item of positives) {
+        const passes = values.filter(value => item.min ? value >= item.value : value === item.value);
+        if (!passes.length) conflicts.push(item.text);
+        else if (passes.length !== values.length) missing.push(item.text);
+        else matched.push(item.text);
+      }
+    }
   }
   const text = [...terms.map(item => item.label), ...numbers.map(item => item.text)].join('、');
   if (conflicts.length) return hit('spec', 0, 'conflict', conflicts.join('、'), '与 SKU 已标注配置冲突。', aiTerms);
@@ -262,15 +289,29 @@ export function analyze(input: Inputs, patch?: LexiconPatch | null): Analysis {
   }, patchEntriesFor(patch, 'category'));
   const scenarioLexicon = lexicon(BASE_LEXICON.scenes, patchEntriesFor(patch, 'scene'));
   const featureLexicon = lexicon(BASE_LEXICON.features, patchEntriesFor(patch, 'feature'));
-  const modelLexicon = lexicon(Object.fromEntries(input.sku.map(sku => [sku.id, sku.aliases]))).filter(item => item.token !== fold(item.label));
+  const modelGroups = new Map<string, Set<string>>();
+  for (const sku of input.sku) {
+    for (const rawAlias of sku.aliases) {
+      const token = fold(rawAlias);
+      if (token.length <= 1 || token === fold(sku.id)) continue;
+      const owners = modelGroups.get(token) ?? new Set<string>();
+      owners.add(sku.id);
+      modelGroups.set(token, owners);
+    }
+  }
+  const modelEntries = [...modelGroups.entries()]
+    .map(([token, owners]) => ({ token, owners: [...owners] }))
+    .sort((a, b) => b.token.length - a.token.length);
 
   const prepared = list.map(candidate => {
     const catHits = occurrences(candidate.key, catLexicon).filter(item => !item.negative);
+    const modelMatch = exactModels(candidate.key, modelEntries);
     return {
       candidate, text: candidate.key, bounds: budget(candidate.key),
       scene: occurrences(candidate.key, scenarioLexicon), brand: occurrences(candidate.key, brandLexicon),
       features: occurrences(candidate.key, featureLexicon), specs: numericSpecs(candidate.key),
-      models: exactModels(candidate.key, modelLexicon),
+      models: modelMatch.owners,
+      modelAmbiguous: modelMatch.ambiguous,
       intent: intentHit(candidate.key),
       categories: [...new Set(catHits.map(item => item.label))],
       aiCategoryTerms: collectAiTerms(catHits),
@@ -288,7 +329,7 @@ export function analyze(input: Inputs, patch?: LexiconPatch | null): Analysis {
       const exact = item.models.includes(sku.id);
       const directCategories = item.categories.length ? item.categories : item.categoryHints;
       const skuCategory = !!inventory.cat && directCategories.includes(inventory.cat);
-      const ambiguous = directCategories.length > 1 || item.models.length > 1;
+      const ambiguous = directCategories.length > 1 || item.modelAmbiguous;
       const dimensions = [
         sceneHit(item.scene, inventory.scene), priceHit(item.text, sku, item.bounds),
         brandHit(item.brand, inventory.brand),
@@ -331,7 +372,7 @@ export function analyze(input: Inputs, patch?: LexiconPatch | null): Analysis {
     for (const key of statusKeys) {
       rows[key].sort((a, b) => Number(b.withinScope) - Number(a.withinScope) || b.score - a.score || Number(b.evidence.some(row => row.source !== b.evidence[0].source)) -
         Number(a.evidence.some(row => row.source !== a.evidence[0].source)) || collator.compare(a.keyword, b.keyword));
-      rows[key] = rows[key].slice(0, 25);
+      rows[key] = rows[key].slice(0, 80);
     }
     return { sku, rows, counts };
   });
@@ -363,8 +404,34 @@ export function collectGapKeywords(input: Inputs, analysis: Analysis, limit = 40
   return prioritized;
 }
 
-function exactModels(text: string, entries: Lexicon) {
-  // A SKU ID identifies the owner; only its declared model strings are searchable.
-  return [...new Set(occurrences(text, entries)
-    .filter(item => !item.negative).map(item => item.label))];
+function exactModels(text: string, entries: { token: string; owners: string[] }[]) {
+  const taken: { start: number; end: number }[] = [];
+  const ownerSets: Set<string>[] = [];
+  for (const { token, owners } of entries) {
+    const pureLatin = /^[a-z]+$/.test(token);
+    const alnumLatin = !pureLatin && /^[a-z0-9]+$/.test(token);
+    let from = 0;
+    while (from < text.length) {
+      const start = text.indexOf(token, from);
+      if (start < 0) break;
+      const end = start + token.length;
+      from = end;
+      if (pureLatin && (/[a-z]/.test(text[start - 1] ?? '') || /[a-z]/.test(text[end] ?? ''))) continue;
+      if (alnumLatin && (/[a-z0-9]/.test(text[start - 1] ?? '') || /[a-z0-9]/.test(text[end] ?? ''))) continue;
+      if (taken.some(range => start < range.end && end > range.start)) continue;
+      if (markedNegative(text, start)) continue;
+      taken.push({ start, end });
+      ownerSets.push(new Set(owners));
+      break;
+    }
+  }
+  if (!ownerSets.length) return { owners: [] as string[], ambiguous: false };
+  // 取多次命中别名的交集（如同时命中系列名和某配置专属别名时收敛到该配置）
+  let intersection = new Set(ownerSets[0]);
+  for (let i = 1; i < ownerSets.length; i++) {
+    intersection = new Set([...intersection].filter(id => ownerSets[i].has(id)));
+  }
+  if (intersection.size > 0) return { owners: [...intersection], ambiguous: false };
+  const union = new Set(ownerSets.flatMap(set => [...set]));
+  return { owners: [...union], ambiguous: union.size > 1 };
 }

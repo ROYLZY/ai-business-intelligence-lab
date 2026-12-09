@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
 import { AiLexiconDialog } from './AiLexiconDialog';
-import { COLLOQUIAL_DEMO } from './ai-snapshot';
 import { DEMO, TEMPLATES } from './demo';
 import { Graph } from './Graph';
 import { Icon } from './Icon';
@@ -14,21 +13,19 @@ import { UploadDialog } from './UploadDialog';
 import type { PendingUpload, SavedImport } from './UploadDialog';
 
 const DEMO_BASE = analyze(DEMO);
-const COLLOQUIAL_BASE = analyze(COLLOQUIAL_DEMO);
 const STATUS: Status[] = ['core', 'review', 'excluded'];
 const money = (amount: number | null) => amount === null ? '价格待补' : '¥' + amount.toLocaleString('zh-CN');
 const stateLabel = { match: '已匹配', review: '待核验', conflict: '有冲突', absent: '未表达' };
 
-type DataMode = 'demo' | 'colloquial' | 'local';
+type DataMode = 'demo' | 'local';
 
 function UploadCard({ slot, imported, mode, busy, onFile, onLookup }: {
   slot: Slot; imported?: SavedImport; mode: DataMode; busy: boolean;
   onFile: (slot: Slot, file: File) => void; onLookup: () => void;
 }) {
   const picker = useRef<HTMLInputElement>(null);
-  const preset = mode === 'colloquial' ? COLLOQUIAL_DEMO : DEMO;
-  const count = mode === 'local' ? imported?.summary.records.length : preset[slot].length;
-  const subtitle = mode === 'demo' ? '合成样例' : mode === 'colloquial' ? '3C 口语样本' : imported?.name || '等待读入文件';
+  const count = mode === 'local' ? imported?.summary.records.length : DEMO[slot].length;
+  const subtitle = mode === 'demo' ? '创16 RTX Spark 实战案例' : imported?.name || '等待读入文件';
   return <section className="source-card">
     <div className="source-top">
       <div className="file-icon"><Icon name="file" size={18} /></div>
@@ -157,7 +154,6 @@ export function App() {
   const ready = SLOTS.every(slot => (imports[slot]?.summary.records.length ?? 0) > 0);
   const currentInputs = useMemo<Inputs | null>(() => {
     if (mode === 'demo') return DEMO;
-    if (mode === 'colloquial') return COLLOQUIAL_DEMO;
     if (!ready) return null;
     return {
       commerce: imports.commerce!.summary.records as Evidence[],
@@ -166,18 +162,18 @@ export function App() {
     };
   }, [mode, ready, imports]);
 
-  const baseAnalysis = mode === 'demo' ? DEMO_BASE : mode === 'colloquial' ? COLLOQUIAL_BASE : localBaseResult;
+  const baseAnalysis = mode === 'demo' ? DEMO_BASE : localBaseResult;
   const patchedBuiltIn = useMemo(() => {
     if (mode === 'local') return null;
     if (!patch?.entries.length) return baseAnalysis;
-    return analyze(mode === 'colloquial' ? COLLOQUIAL_DEMO : DEMO, patch);
+    return analyze(DEMO, patch);
   }, [mode, patch, baseAnalysis]);
 
   const analysis = mode === 'local' ? localResult : patchedBuiltIn;
   const diff = useMemo(() => (patch?.entries.length && baseAnalysis && analysis ? summarizeDiff(baseAnalysis, analysis) : null), [patch, baseAnalysis, analysis]);
   const gapKeywords = useMemo(() => (currentInputs && baseAnalysis ? collectGapKeywords(currentInputs, baseAnalysis) : []), [currentInputs, baseAnalysis]);
 
-  const skus = mode === 'local' ? localSkus : (mode === 'colloquial' ? COLLOQUIAL_DEMO.sku : DEMO.sku);
+  const skus = mode === 'local' ? localSkus : DEMO.sku;
   const activeSku = skus.find(item => item.id === skuId) ?? skus[0];
   const result = analysis?.bySku.find(item => item.sku.id === activeSku?.id);
   const resultsOfStatus = result?.rows[status] ?? [];
@@ -281,8 +277,8 @@ export function App() {
     if (!analysis) return;
     const header = ['SKU ID', '商品名称', '排名', '核心长尾词', '适配分', '来源', '推荐理由',
       ...DIMENSIONS.map(dim => dim.label), '证据行', '数据类型', '规则版本'];
-    const dataLabel = mode === 'demo' ? '合成示例' : mode === 'colloquial' ? '3C 口语样本' : '本地上传';
-    const versionLabel = patch?.entries.length ? '1.1-ai' : '1.0';
+    const dataLabel = mode === 'demo' ? '创16 实战案例' : '本地上传';
+    const versionLabel = patch?.entries.length ? '1.2-ai' : '1.2';
     const lines = analysis.bySku.flatMap(item => item.rows.core.slice(0, top).map((row, index) => [
       item.sku.id, item.sku.title, index + 1, row.keyword, row.score, sourceLabel(row), row.reason,
       ...row.dimensions.map(dim => [stateLabel[dim.status], dim.term, dim.aiTerms?.length ? 'AI:' + dim.aiTerms.join('/') : '', dim.reason].filter(Boolean).join('｜')),
@@ -301,7 +297,7 @@ export function App() {
         <span>AI Business Intelligence Lab</span></a>
       <span className="header-name">关键词五维语义决策引擎</span>
       <span className="header-status"><span className={mode === 'local' ? 'live-dot' : 'demo-dot'} />
-        {mode === 'demo' ? '合成示例' : mode === 'colloquial' ? '3C 口语样本' : '本地数据'}
+        {mode === 'demo' ? '创16 实战案例' : '本地数据'}
       </span>
     </div></header>
 
@@ -325,8 +321,7 @@ export function App() {
         <aside className="panel input-rail">
           <div className="rail-heading"><h2>数据来源</h2><span>三张表</span></div>
           <div className="segmented source-switch" aria-label="数据模式">
-            <button aria-pressed={mode === 'demo'} onClick={() => { setMode('demo'); setSkuId(''); setStatus('core'); setFilter(''); }}>示例</button>
-            <button aria-pressed={mode === 'colloquial'} onClick={() => { setMode('colloquial'); setSkuId(''); setStatus('core'); setFilter(''); }}>口语样本</button>
+            <button aria-pressed={mode === 'demo'} onClick={() => { setMode('demo'); setSkuId(''); setStatus('core'); setFilter(''); }}>创16 案例</button>
             <button aria-pressed={mode === 'local'} onClick={() => { setMode('local'); setSkuId(''); setStatus('core'); setFilter(''); }}>本地上传</button>
           </div>
           <div className="source-stack">{SLOTS.map(slot =>
@@ -345,7 +340,7 @@ export function App() {
           </div>
           <div className="segmented view-switch" aria-label="查看方式">
             <button aria-pressed={view === 'graph'} onClick={() => { setView('graph'); setFilter(''); }}><Icon name="graph" size={15} />关系图</button>
-            <button aria-pressed={view === 'list'} onClick={() => setView('list')}><Icon name="list" size={15} />匹配清单</button>
+            <button aria-pressed={view === 'list'} onClick={() => { setView('list'); setFilter(''); }}><Icon name="list" size={15} />匹配清单</button>
           </div></div>
 
           {result ? <>
@@ -357,7 +352,7 @@ export function App() {
               </div>
               <label className="top-field" aria-label="每个 SKU 的结果数量"><span>Top</span>
                 <select aria-label="每个 SKU 的结果数量" value={top} onChange={event => { setTop(Number(event.currentTarget.value)); setSelection(''); }}>
-                  <option>5</option><option>10</option><option>20</option><option>25</option>
+                  <option>10</option><option>20</option><option>30</option><option>50</option>
                 </select>
               </label>
             </div>
@@ -376,7 +371,7 @@ export function App() {
               ? <Graph key={activeSku?.id} sku={result.sku} rows={visible} selected={current?.key ?? null} onSelect={setSelection} />
               : <MatchList rows={visible} active={current?.key} select={setSelection} />
               : <div className="empty-state"><Icon name="search" size={24} /><h3>当前没有{STATUS_LABELS[status]}词</h3>
-                <p>可切换结果状态，或使用 AI 补词典识别口语表达。</p>
+                <p>可切换结果状态，或使用 AI 补词典识别专业工具与口语表达。</p>
                 {status === 'core' && !patchCount && <button className="button" onClick={() => setAiOpen(true)}><Icon name="spark" size={14} />打开 AI 补词典</button>}
               </div>}
             <div className="canvas-foot">
@@ -386,7 +381,7 @@ export function App() {
             </div>
           </> : <div className="empty-state waiting"><Icon name="graph" size={32} /><h3>{running ? '正在匹配 SKU 和关键词' : '准备你的数据'}</h3>
             <p>{running ? '计算在本地运行，完成后会显示每个 SKU 的词包。' : '准备两份词表和 SKU 清单，再点击「开始匹配」。SKU 可输入编号查询或从文件导入。'}</p>
-            {!running && <button className="button" onClick={() => { setMode('demo'); setSkuId(''); setStatus('core'); }}>体验合成示例</button>}
+            {!running && <button className="button" onClick={() => { setMode('demo'); setSkuId(''); setStatus('core'); }}>体验创16 实战案例</button>}
           </div>}
         </section>
         <Inspector row={current} />
@@ -406,7 +401,7 @@ export function App() {
       diff={diff}
       onClose={() => setAiOpen(false)}
       onApplyPatch={handleApplyPatch}
-      onSwitchToColloquial={() => { setMode('colloquial'); setSkuId(''); setStatus('core'); setSelection(''); setFilter(''); }}
+      onSwitchToDemo={() => { setMode('demo'); setSkuId(''); setStatus('core'); setSelection(''); setFilter(''); }}
     />}
     {pending && <UploadDialog key={pending.slot + pending.name} item={pending} cancel={() => setPending(null)} confirm={confirm} />}
   </div>;

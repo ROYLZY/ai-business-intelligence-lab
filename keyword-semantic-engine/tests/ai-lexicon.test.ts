@@ -7,7 +7,8 @@ import {
   getGeminiConfig,
   makeGeminiRequest,
 } from '../server/gemini-lexicon.mjs';
-import { COLLOQUIAL_DEMO, EVAL_TRUTH, SNAPSHOT_PATCH } from '../src/ai-snapshot.ts';
+import { EVAL_TRUTH, GEMINI_SNAPSHOT, SNAPSHOT_PATCH } from '../src/ai-snapshot.ts';
+import { DEMO } from '../src/demo.ts';
 import { normalizePatch, summarizeDiff, validateProposals } from '../src/lexicon.ts';
 import { analyze, collectGapKeywords } from '../src/semantics.ts';
 import type { Evidence, Sku } from '../src/types.ts';
@@ -19,7 +20,7 @@ const env = {
 
 async function invoke(handler: ReturnType<typeof geminiLexiconMiddleware>, {
   method = 'POST',
-  body = { keywords: ['经常飞 7000元以内 32GB内存超级本推荐'], skus: COLLOQUIAL_DEMO.sku },
+  body = { keywords: ['在本地用 ComfyUI 批量做商品图 需要多少内存的笔记本'], skus: DEMO.sku },
   origin = 'http://127.0.0.1:4191',
 }: { method?: string; body?: unknown; origin?: string } = {}) {
   const payload = method === 'POST' ? Buffer.from(JSON.stringify(body)) : Buffer.alloc(0);
@@ -42,7 +43,7 @@ async function invoke(handler: ReturnType<typeof geminiLexiconMiddleware>, {
   return { code, body: JSON.parse(text) };
 }
 
-test('base lexicon recognizes 3C sub-brands such as ROG, Tianxuan, Wuwei, and Lingyao under ASUS', () => {
+test('base lexicon recognizes 3C sub-brands such as ROG, Tianxuan, ProArt, and 创16 under ASUS', () => {
   const asusSku: Sku = {
     id: 'ASUS-TX5',
     title: '华硕天选 5 Pro 游戏本',
@@ -73,26 +74,33 @@ test('base lexicon recognizes 3C sub-brands such as ROG, Tianxuan, Wuwei, and Li
 });
 
 test('anti-hallucination validator blocks ungrounded aliases, unknown entities, and negative prefixes', () => {
-  const keywords = ['经常飞 7000元以内 32GB内存超级本推荐', '不要独显的笔记本'];
+  const keywords = ['在本地用 ComfyUI 批量做商品图 需要多少内存的笔记本', '不要独显的笔记本'];
   const { accepted, rejected } = validateProposals([
-    { dimension: 'scene', canonical: '出差办公', alias: '经常飞', exampleKeyword: keywords[0], reason: '商旅口语' },
-    { dimension: 'feature', canonical: '长续航', alias: '超长待机', exampleKeyword: keywords[0], reason: '原词里不存在的幻觉' },
-    { dimension: 'brand', canonical: '不存在品牌', alias: '经常飞', exampleKeyword: keywords[0], reason: '虚构品牌' },
+    { dimension: 'scene', canonical: 'AI 生图', alias: 'ComfyUI', exampleKeyword: keywords[0], reason: '本地生图工具词' },
+    { dimension: 'scene', canonical: 'AI 生图', alias: 'Stable Diffusion', exampleKeyword: keywords[0], reason: '原词里不存在的幻觉' },
+    { dimension: 'brand', canonical: '不存在品牌', alias: 'ComfyUI', exampleKeyword: keywords[0], reason: '虚构品牌' },
     { dimension: 'feature', canonical: '独立显卡', alias: '不要独显', exampleKeyword: keywords[1], reason: '带否定前缀' },
     { dimension: 'category', canonical: '笔记本', alias: '笔记本', exampleKeyword: keywords[1], reason: '基础词典已有' },
-  ], keywords, COLLOQUIAL_DEMO.sku, 'ai-live');
+  ], keywords, DEMO.sku, 'ai-live');
 
   assert.equal(accepted.length, 1);
-  assert.equal(accepted[0].alias, '经常飞');
+  assert.equal(accepted[0].alias, 'ComfyUI');
   assert.equal(rejected.length, 4);
-  assert.ok(rejected.some(item => item.alias === '超长待机' && item.reason.includes('未在本次提交的原词中出现')));
+  assert.ok(rejected.some(item => item.alias === 'Stable Diffusion' && item.reason.includes('未在本次提交的原词中出现')));
   assert.ok(rejected.some(item => item.alias === '不要独显' && item.reason.includes('否定前缀')));
+});
+
+test('all ProArt 16 Gemini snapshot proposals pass strict anti-hallucination validation', () => {
+  const allKeywords = DEMO.commerce.map(item => item.keyword);
+  const { accepted, rejected } = validateProposals(GEMINI_SNAPSHOT.proposals, allKeywords, DEMO.sku, 'ai-snapshot');
+  assert.equal(rejected.length, 0);
+  assert.equal(accepted.length, GEMINI_SNAPSHOT.proposals.length);
 });
 
 test('Gemini Interactions request uses v1 endpoint, x-goog-api-key header, and response_format JSON schema', () => {
   const config = getGeminiConfig(env);
   assert.ok(config);
-  const req = makeGeminiRequest(['经常飞 超级本'], COLLOQUIAL_DEMO.sku, config);
+  const req = makeGeminiRequest(['在本地用 ComfyUI 批量做商品图'], DEMO.sku, config);
   assert.equal(req.url.href, 'https://generativelanguage.googleapis.com/v1/interactions');
   assert.equal(req.headers['x-goog-api-key'], 'test-gemini-secret-key');
   const parsed = JSON.parse(req.body);
@@ -117,9 +125,8 @@ test('local Gemini middleware validates origin, filters hallucinations, and hide
           type: 'text',
           text: JSON.stringify({
             proposals: [
-              { dimension: 'scene', canonical: '出差办公', alias: '经常飞', exampleKeyword: '经常飞 7000元以内 32GB内存超级本推荐', reason: '商旅口语' },
-              { dimension: 'category', canonical: '笔记本', alias: '超级本', exampleKeyword: '经常飞 7000元以内 32GB内存超级本推荐', reason: '轻薄本俗称' },
-              { dimension: 'feature', canonical: '长续航', alias: '凭空捏造词', exampleKeyword: '经常飞 7000元以内 32GB内存超级本推荐', reason: '幻觉测试' },
+              { dimension: 'scene', canonical: 'AI 生图', alias: 'ComfyUI', exampleKeyword: '在本地用 ComfyUI 批量做商品图 需要多少内存的笔记本', reason: '本地生图工具' },
+              { dimension: 'scene', canonical: 'AI 生图', alias: '凭空捏造词', exampleKeyword: '在本地用 ComfyUI 批量做商品图 需要多少内存的笔记本', reason: '幻觉测试' },
             ],
           }),
         }],
@@ -136,7 +143,7 @@ test('local Gemini middleware validates origin, filters hallucinations, and hide
 
   const ok = await invoke(handler);
   assert.equal(ok.code, 200);
-  assert.equal(ok.body.proposals.length, 2);
+  assert.equal(ok.body.proposals.length, 1);
   assert.equal(ok.body.rejectedCount, 1);
   assert.equal(called, 1);
 
@@ -157,14 +164,14 @@ test('local Gemini middleware validates origin, filters hallucinations, and hide
   assert.equal((await invoke(timeoutFail)).code, 504);
 });
 
-test('AI lexicon patch lifts colloquial recall without breaking price, service, or generic guardrails', () => {
-  const before = analyze(COLLOQUIAL_DEMO);
-  const gaps = collectGapKeywords(COLLOQUIAL_DEMO, before);
+test('AI lexicon patch lifts ProArt 16 tool/pain-point recall without breaking capacity, brand, or generic guardrails', () => {
+  const before = analyze(DEMO);
+  const gaps = collectGapKeywords(DEMO, before);
   assert.ok(gaps.length >= 10);
 
-  const after = analyze(COLLOQUIAL_DEMO, SNAPSHOT_PATCH);
+  const after = analyze(DEMO, SNAPSHOT_PATCH);
   const diff = summarizeDiff(before, after);
-  assert.ok(diff.addedCore >= 8);
+  assert.ok(diff.addedCore >= 5);
 
   const findStatus = (analysis: ReturnType<typeof analyze>, skuId: string, keyword: string) => {
     const sku = analysis.bySku.find(item => item.sku.id === skuId)!;
@@ -186,10 +193,9 @@ test('AI lexicon patch lifts colloquial recall without breaking price, service, 
   }
   assert.ok(afterHits > beforeHits);
 
-  // Verify AI term provenance is recorded on matched dimensions and category
-  const target = findStatus(after, 'DEMO-NT14', '经常飞 7000元以内 32GB内存超级本推荐')!.row;
-  assert.deepEqual(target.aiCategoryTerms, ['超级本']);
-  assert.deepEqual(target.dimensions[0].aiTerms, ['经常飞']);
+  // Verify AI term provenance is recorded on matched scene dimension
+  const target = findStatus(after, '100323052965', '在本地用 ComfyUI 批量做商品图 需要多少内存的笔记本')!.row;
+  assert.deepEqual(target.dimensions[0].aiTerms, ['ComfyUI']);
 
   // Verify patch JSON import normalization round-trip
   const normalized = normalizePatch(JSON.parse(JSON.stringify(SNAPSHOT_PATCH)));

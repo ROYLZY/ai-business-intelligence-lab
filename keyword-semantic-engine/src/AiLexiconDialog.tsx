@@ -29,16 +29,16 @@ export function AiLexiconDialog({
   diff,
   onClose,
   onApplyPatch,
-  onSwitchToColloquial,
+  onSwitchToDemo,
 }: {
-  mode: 'demo' | 'colloquial' | 'local';
+  mode: 'demo' | 'local';
   skus: Sku[];
   gapKeywords: string[];
   activePatch: LexiconPatch | null;
   diff: AnalysisDiff | null;
   onClose: () => void;
   onApplyPatch: (patch: LexiconPatch | null) => void;
-  onSwitchToColloquial: () => void;
+  onSwitchToDemo: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -123,7 +123,7 @@ export function AiLexiconDialog({
   }
 
   function loadSnapshot() {
-    if (mode !== 'colloquial') onSwitchToColloquial();
+    if (mode !== 'demo') onSwitchToDemo();
     setProposals(GEMINI_SNAPSHOT.proposals);
     setSelectedIds(new Set(GEMINI_SNAPSHOT.proposals.map(item => item.id)));
     setMeta({
@@ -133,7 +133,7 @@ export function AiLexiconDialog({
       rejectedReasons: GEMINI_SNAPSHOT.rejectedReasons,
     });
     setError('');
-    setInfo(`已载入 ${GEMINI_SNAPSHOT.model} 预录快照（${GEMINI_SNAPSHOT.generatedAt}），同步切换至 3C 口语样例。`);
+    setInfo(`已载入创16 案例 ${GEMINI_SNAPSHOT.model} 预录快照（${GEMINI_SNAPSHOT.proposals.length} 条专业工具与隐性痛点别名）。`);
   }
 
   function toggleOne(id: string) {
@@ -216,8 +216,8 @@ export function AiLexiconDialog({
       <div className={health === 'ready' ? 'lookup-state ready' : 'lookup-state'} role="status">
         {health === 'checking' && '正在检查本机 Gemini 服务…'}
         {health === 'ready' && `已连接本机 Gemini（${modelName}）· 当前待分析词 ${gapKeywords.length} 条`}
-        {health === 'unconfigured' && '本机未配置 GEMINI_API_KEY，可先体验 Gemini 预录快照。'}
-        {health === 'static' && '线上静态演示无后端密钥，可载入预录快照体验完整流程。'}
+        {health === 'unconfigured' && '本机未配置 GEMINI_API_KEY，可先载入创16 Gemini 预录快照体验。'}
+        {health === 'static' && '线上静态演示无后端密钥，可载入创16 预录快照体验完整流程。'}
       </div>
 
       <div className="ai-toolbar">
@@ -225,7 +225,7 @@ export function AiLexiconDialog({
           <Icon name="spark" size={14} />{running ? 'Gemini 分析中…' : `调用 Gemini 分析（${gapKeywords.length} 词）`}
         </button>
         <button className="button" disabled={running} onClick={loadSnapshot}>
-          载入 Gemini 预录快照
+          载入创16 Gemini 预录快照
         </button>
         <input ref={fileInput} type="file" accept=".json" hidden onChange={event => {
           const file = event.currentTarget.files?.[0];
@@ -276,7 +276,7 @@ export function AiLexiconDialog({
           })}
         </div>
       </> : <div className="ai-empty">
-        <p>尚未生成词典候选。可调用本机 Gemini 或载入预录快照。</p>
+        <p>尚未生成词典候选。可调用本机 Gemini 或载入创16 预录快照。</p>
       </div>}
 
       {diff && diff.transitions.length > 0 && <details className="diff-box" open>
