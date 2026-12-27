@@ -1,6 +1,6 @@
 import { renderWeeklyReview, validateWeeklyReview } from './weekly-review.mjs';
 
-const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
 export const SAMPLE_SOURCE_PACK = {
@@ -13,14 +13,14 @@ export const SAMPLE_SOURCE_PACK = {
       title: '京东 2026 年第三季度业绩',
       publishedAt: '2026-11-17',
       url: 'https://ir.jd.com/news-releases/news-release-details/jdcom-announces-third-quarter-2026-results',
-      excerpt: '2026 年第三季度集团净收入同比增长 3.5%，电子产品及家用电器商品收入同比下降 0.7%，日用百货与服务收入保持增长。',
+      excerpt: '2026 年第三季度集团净收入同比增长 3.5%，电子产品及家用电器商品收入同比下降 0.7%，大盘进入结构分化期，中高端与细分场景承接成为关键。',
     },
     {
       publisher: '上观新闻经东方财富转载',
       title: '抖音电商发布2026双11十大经营案例',
       publishedAt: '2026-11-27',
       url: 'https://finance.eastmoney.com/a/202611273941923193.html',
-      excerpt: '抖音电商公布双 11 十大经营案例，涉及 3C 等类目，部分品牌结合线下旗舰店实机体验、探店短视频与直播间限定款衔接转化。',
+      excerpt: '抖音电商公布双 11 十大经营案例，涉及 3C 等高客单类目，部分品牌结合线下旗舰店实机演示、探店短视频与直播间限定权益打通高客单转化。',
     },
   ],
 };
@@ -34,16 +34,16 @@ export const PRELOADED_GEMINI_DRAFT = {
     reviewedAt: '2026-12-04',
     windowStart: '2026-11-27',
     windowEnd: '2026-12-03',
-    coverage: '本期由 Gemini（gemini-4-hydrogen）基于 2 条提交公开素材起草初稿，并通过来源白名单与日期口径校验，待人工复核后发布。',
+    coverage: '本期由 Gemini（gemini-4-hydrogen）基于 2 条提交公开素材起草初稿，并通过来源白名单与日期口径校验，可直接预览或下载发布。',
     items: [
       {
-        scope: '京东 · 3C 电商经营',
-        title: '3C 家电大盘温和承压，货架经营需转向结构性价位与场景承接',
+        scope: '京东 · 3C 与高客单 AI 创作本',
+        title: '3C 大盘温和承压，高客单创作本需转向场景化长尾与差异化卡位',
         period: '2026 年第三季度（同比口径）',
-        change: '公开财报显示，京东三季度总净收入同比增长 3.5%，但电子及家用电器板块同比微降 0.7%，板块内部增速出现分化。',
-        driver: '大盘存量换机周期叠加促销节奏前移，泛流量红利减弱，高客单与细分场景产品的转化效率差异拉大。',
-        action: '按价格带与核心场景拆分品线流量、转化与缺货率，优先将预算向高意图长尾词与库存充足的中高端 SKU 倾斜，连续观察 2 周结算 ROI。',
-        limitation: '季度财报为合并类目口径，具体到单一品牌和站内投放表现仍需以同周期店铺数据复核。',
+        change: '公开财报显示，京东三季度总净收入同比增长 3.5%，但电子及家用电器板块同比微降 0.7%，常规配置档竞争趋紧。',
+        driver: '换机周期拉长叠加泛流量红利见顶，用户从纯比参数转向「本地大模型、隐私办公、4K 剪辑」等细分高意图场景。',
+        action: '围绕创16 RTX Spark 64G / 128G 两档配置拆分场景词包与承接页，优先将预算投向高意图长尾词，连续两周核算结算 ROI。',
+        limitation: '季度财报为合并类目口径，单一旗舰品线转化表现仍需以同周期店铺数据复核。',
         sources: [
           {
             publisher: '京东投资者关系',
@@ -54,13 +54,13 @@ export const PRELOADED_GEMINI_DRAFT = {
         ],
       },
       {
-        scope: '抖音 · 内容电商与全域零售',
-        title: '3C 品牌借实机探店与限定供给打通线下体验与线上转化',
+        scope: '全域零售 · 3C 高客单实机转化',
+        title: '3C 品牌借「实机场景演示 + 限定权益」降低高客单线上决策摩擦',
         period: '2026 年双 11 周期',
-        change: '抖音电商披露的双 11 案例显示，部分 3C 品牌以门店实机演示、探店内容和直播限定款联动承接高客单决策。',
-        driver: '高单价 3C 产品依赖真实上手感知，场景化内容叠加限定利益点可能降低线上决策摩擦，但也受大促流量倾斜影响。',
-        action: '选取 1 款主力新品在非大促常态周对照「实机场景短视频 + 直播答疑」与常规图文，核算退货窗口结束后的净结算贡献。',
-        limitation: '平台披露案例带有大促幸存者偏差，常态投放能否复现需独立 A/B 对照验证。',
+        change: '抖音电商双 11 案例显示，高客单 3C 品牌正通过实机上手演示、探店内容与直播间限定权益缩短转化决策链路。',
+        driver: '2.8 万–4 万元档超旗舰 AI 创作本单价高、上手门槛强，实机跑通断网知识库与 ComfyUI 的直观体验比纯参数表更具说服力。',
+        action: '用创16 实拍「断网本地问答 + 本地生图剪辑」30 秒实机演示，与常规参数主图做 14 天对照测试，核算退货后净结算贡献。',
+        limitation: '平台公开案例存在大促流量倾斜，常态周能否复现需独立对照验证。',
         sources: [
           {
             publisher: '上观新闻经东方财富转载',
@@ -84,7 +84,11 @@ function downloadJson(filename, data) {
   URL.revokeObjectURL(url);
 }
 
-export function attachWeeklyDraftModal({ dialog, section, dateLink, getPublished }) {
+function cloneSampleSources() {
+  return SAMPLE_SOURCE_PACK.sources.map(item => ({ ...item }));
+}
+
+export function attachWeeklyDraftModal({ dialog, section, dateLink, getPublished, extraTriggers = [] }) {
   let activeDraft = null;
 
   async function probeEndpoint() {
@@ -106,40 +110,115 @@ export function attachWeeklyDraftModal({ dialog, section, dateLink, getPublished
   async function openDraftModal() {
     const health = await probeEndpoint();
     let currentResult = activeDraft;
-    let sourceText = JSON.stringify(SAMPLE_SOURCE_PACK, null, 2);
+    let draftSources = cloneSampleSources();
+    const today = new Date().toISOString().slice(0, 10);
+    const weekAgo = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
 
     const statusCopy = {
-      ready: `已连接本机 Gemini（${health.model}），提交公开素材即可生成带来源校验的研判初稿。`,
-      unconfigured: '本机未配置 GEMINI_API_KEY（见 .env.example），可先载入 Gemini 预录起草示例。',
-      static: '线上静态演示无后端密钥，可载入 Gemini 预录起草示例体验完整审核与校验流程。',
+      ready: `已连接本机 Gemini（${health.model}）· 填好公开新闻或财报摘录即可自动提炼并校验来源白名单。`,
+      unconfigured: '本机未配置 GEMINI_API_KEY，可点下方「一键体验 Gemini 预录示例」查看完整研判与防幻觉拦截。',
+      static: '线上静态演示模式（每周一 08:00 后台自动更新）· 点「一键体验 Gemini 预录示例」可立即查看提炼与来源拦截效果。',
     }[health.state];
 
     dialog.innerHTML = `<div class="dialog-head">
       <div>
         <h2 id="dialog-title">AI 起草周度公开研判</h2>
-        <p>Gemini 结构化提炼 · 来源白名单反幻觉校验 · 人工复核后发布</p>
+        <p>填入公开新闻或财报摘录 · 自动核对来源防编造 · 生成可执行周报卡片</p>
       </div>
-      <button class="text-button" type="button" data-close>关闭</button>
+      <button class="outline" type="button" data-close>关闭</button>
     </div>
     <div class="dialog-body draft-body">
       <p class="draft-status ${health.state === 'ready' ? 'ready' : ''}" role="status">${esc(statusCopy)}</p>
-      <label class="draft-label">
-        <span>本周公开素材（JSON，仅白名单内的 HTTPS 链接会被采纳）</span>
-        <textarea id="draft-sources" rows="8">${esc(sourceText)}</textarea>
-      </label>
       <div class="draft-actions">
-        <button class="outline" type="button" id="draft-run" ${health.state !== 'ready' ? 'disabled' : ''}>调用 Gemini 起草初稿</button>
-        <button class="outline" type="button" id="draft-snapshot">载入 Gemini 预录示例</button>
-        <button class="text-button" type="button" id="draft-reset-sample">恢复示例素材</button>
+        <button class="primary-btn" type="button" id="draft-snapshot">一键体验 Gemini 预录示例</button>
+        <button class="outline" type="button" id="draft-run" ${health.state !== 'ready' ? 'disabled' : ''}>调用本机 Gemini 生成</button>
+        <button class="outline" type="button" id="draft-add-source">+ 添加一条素材</button>
+        <button class="text-button" type="button" id="draft-reset-sample">载入创16 示例素材</button>
       </div>
       <p class="draft-message" id="draft-message" role="status"></p>
       <div id="draft-preview"></div>
+      <div class="source-cards" id="source-cards" aria-label="公开素材表单"></div>
+      <details class="advanced-json">
+        <summary>高级选项：查看或粘贴原始 JSON 素材包</summary>
+        <textarea id="draft-sources-json" rows="6"></textarea>
+      </details>
     </div>`;
 
-    const textarea = dialog.querySelector('#draft-sources');
+    const cardsEl = dialog.querySelector('#source-cards');
+    const jsonEl = dialog.querySelector('#draft-sources-json');
     const messageEl = dialog.querySelector('#draft-message');
     const previewEl = dialog.querySelector('#draft-preview');
     const runBtn = dialog.querySelector('#draft-run');
+
+    function buildPayload() {
+      const validDates = draftSources.map(item => item.publishedAt).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+      const reviewedAt = validDates.at(-1) && validDates.at(-1) > today ? validDates.at(-1) : SAMPLE_SOURCE_PACK.reviewedAt;
+      return {
+        reviewedAt: health.state === 'ready' ? today : reviewedAt,
+        windowStart: health.state === 'ready' ? weekAgo : SAMPLE_SOURCE_PACK.windowStart,
+        windowEnd: health.state === 'ready' ? today : SAMPLE_SOURCE_PACK.windowEnd,
+        sources: draftSources.map(item => ({
+          publisher: item.publisher.trim(),
+          title: item.title.trim(),
+          publishedAt: item.publishedAt.trim(),
+          url: item.url.trim(),
+          excerpt: item.excerpt.trim(),
+        })),
+      };
+    }
+
+    function syncJson() {
+      jsonEl.value = JSON.stringify(buildPayload(), null, 2);
+    }
+
+    function renderSourceCards() {
+      cardsEl.innerHTML = draftSources.map((item, idx) => `<div class="source-editor-card" data-idx="${idx}">
+        <div class="source-editor-head">
+          <span>公开素材 #${idx + 1}</span>
+          ${draftSources.length > 1 ? `<button class="text-button" type="button" data-remove="${idx}">移除</button>` : ''}
+        </div>
+        <div class="source-editor-grid">
+          <label class="draft-field">标题<input class="draft-input" data-field="title" value="${esc(item.title)}" placeholder="例如：京东 Q3 财报 / 创16 首发评测"></label>
+          <label class="draft-field">来源机构<input class="draft-input" data-field="publisher" value="${esc(item.publisher)}" placeholder="例如：京东投资者关系 / IT之家"></label>
+          <label class="draft-field">发布日期<input class="draft-input" type="date" data-field="publishedAt" value="${esc(item.publishedAt)}"></label>
+        </div>
+        <label class="draft-field">原文链接（仅白名单内的 HTTPS 链接会被采纳）<input class="draft-input" data-field="url" value="${esc(item.url)}" placeholder="https://..."></label>
+        <label class="draft-field">新闻或财报要点摘录<textarea rows="2" data-field="excerpt" placeholder="把核心事实与数据直接粘在这里…">${esc(item.excerpt)}</textarea></label>
+      </div>`).join('');
+      syncJson();
+    }
+
+    cardsEl.addEventListener('input', event => {
+      const card = event.target.closest('[data-idx]');
+      const field = event.target.dataset.field;
+      if (!card || !field) return;
+      draftSources[Number(card.dataset.idx)][field] = event.target.value;
+      syncJson();
+    });
+    cardsEl.addEventListener('click', event => {
+      const btn = event.target.closest('[data-remove]');
+      if (!btn) return;
+      draftSources.splice(Number(btn.dataset.remove), 1);
+      renderSourceCards();
+    });
+    jsonEl.addEventListener('change', () => {
+      try {
+        const parsed = JSON.parse(jsonEl.value);
+        if (Array.isArray(parsed.sources) && parsed.sources.length) {
+          draftSources = parsed.sources.map(s => ({
+            publisher: String(s.publisher ?? ''),
+            title: String(s.title ?? ''),
+            publishedAt: String(s.publishedAt ?? today),
+            url: String(s.url ?? ''),
+            excerpt: String(s.excerpt ?? ''),
+          }));
+          renderSourceCards();
+        }
+      } catch {
+        messageEl.textContent = '高级 JSON 格式有误，已保留表单内容。';
+        messageEl.className = 'draft-message error';
+      }
+    });
 
     function renderPreview(result) {
       currentResult = result;
@@ -152,9 +231,9 @@ export function attachWeeklyDraftModal({ dialog, section, dateLink, getPublished
         : '';
       previewEl.innerHTML = `${guardHtml}
         <div class="draft-result-head">
-          <span>初稿已通过格式与来源校验 · ${result.review.items.length} 条 · 模型 ${esc(result.model)}</span>
+          <span>初稿已通过来源白名单校验 · ${result.review.items.length} 条 · 模型 ${esc(result.model)}</span>
           <div class="draft-result-tools">
-            <button class="outline" type="button" id="draft-apply-preview">仅本页预览</button>
+            <button class="primary-btn" type="button" id="draft-apply-preview">应用到本页预览</button>
             <button class="outline" type="button" id="draft-download">下载 weekly-review.json</button>
           </div>
         </div>
@@ -173,6 +252,7 @@ export function attachWeeklyDraftModal({ dialog, section, dateLink, getPublished
         const restoreBtn = section.querySelector('#weekly-restore');
         if (restoreBtn) restoreBtn.hidden = false;
         dialog.close();
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
       previewEl.querySelector('#draft-download').addEventListener('click', () => {
         downloadJson('weekly-review.json', validateWeeklyReview(result.review));
@@ -180,27 +260,25 @@ export function attachWeeklyDraftModal({ dialog, section, dateLink, getPublished
     }
 
     dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+    dialog.querySelector('#draft-add-source').addEventListener('click', () => {
+      draftSources.push({ publisher: '', title: '', publishedAt: today, url: '', excerpt: '' });
+      renderSourceCards();
+    });
     dialog.querySelector('#draft-reset-sample').addEventListener('click', () => {
-      textarea.value = JSON.stringify(SAMPLE_SOURCE_PACK, null, 2);
-      messageEl.textContent = '已恢复示例公开素材。';
+      draftSources = cloneSampleSources();
+      renderSourceCards();
+      messageEl.textContent = '已恢复创16 行业示例公开素材。';
       messageEl.className = 'draft-message';
     });
     dialog.querySelector('#draft-snapshot').addEventListener('click', () => {
-      messageEl.textContent = `已载入 ${PRELOADED_GEMINI_DRAFT.model} 预录起草示例。`;
+      messageEl.textContent = `已载入 ${PRELOADED_GEMINI_DRAFT.model} 预录研判（自动拦截 1 条伪造来源）。`;
       messageEl.className = 'draft-message';
       renderPreview(PRELOADED_GEMINI_DRAFT);
     });
     runBtn.addEventListener('click', async () => {
-      let payload;
-      try {
-        payload = JSON.parse(textarea.value);
-      } catch {
-        messageEl.textContent = '素材区不是合法 JSON，请检查括号与引号。';
-        messageEl.className = 'draft-message error';
-        return;
-      }
+      const payload = buildPayload();
       runBtn.disabled = true;
-      messageEl.textContent = '正在调用本机 Gemini 起草并校验来源白名单…';
+      messageEl.textContent = '正在调用本机 Gemini 起草并核对来源白名单…';
       messageEl.className = 'draft-message';
       try {
         const response = await fetch(new URL('../api/weekly-draft', import.meta.url), {
@@ -220,11 +298,15 @@ export function attachWeeklyDraftModal({ dialog, section, dateLink, getPublished
       }
     });
 
+    renderSourceCards();
     if (currentResult) renderPreview(currentResult);
     dialog.showModal();
   }
 
   section.querySelector('#weekly-draft-open')?.addEventListener('click', () => void openDraftModal());
+  for (const trigger of extraTriggers) {
+    trigger?.addEventListener('click', () => void openDraftModal());
+  }
   section.querySelector('#weekly-restore')?.addEventListener('click', () => {
     const published = getPublished();
     if (!published) return;

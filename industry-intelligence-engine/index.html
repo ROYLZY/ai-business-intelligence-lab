@@ -1,21 +1,27 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="行业趋势研判工作台。比较多源信号，核对驱动和反例，推演短中长期并生成行动简报。">
-  <meta name="theme-color" content="#eeefed">
-  <link rel="icon" href="data:,">
+  <meta name="description" content="AI 行业趋势洞察引擎。比较多源信号，核对驱动与反例，推演短中长期走势，并用来源白名单校验起草周度公开研判。">
+  <meta name="theme-color" content="#f2f5fb">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./src/app.mjs"></script>
-  <title>AI 行业趋势洞察引擎 · AI Business Intelligence Lab</title>
+  <title>AI 行业趋势洞察引擎 · Roy Liu</title>
 </head>
 <body>
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
   <div class="desk" id="overview">
     <aside class="rail" aria-label="研究工作台">
-      <a class="product" href="#overview" aria-label="Roy Liu 商业智能实验室">
-        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span><strong>Roy Liu</strong><small>Business Intelligence Lab</small></span>
+      <a class="product" href="../" aria-label="返回 AI Business Intelligence Lab 作品集首页">
+        <img class="brand-logo" src="../favicon.svg" width="32" height="32" alt="Roy Liu Logo">
+        <span><strong>Roy Liu</strong><small>AI BI LAB</small></span>
       </a>
       <nav class="navigation" aria-label="工作台导航">
         <a href="#overview"><i class="nav-icon grid-icon" aria-hidden="true"></i>总览</a>
@@ -25,14 +31,15 @@
         <a href="#weekly-review"><i class="nav-icon note-icon" aria-hidden="true"></i>周度公开研判</a>
       </nav>
       <section class="rail-industries" aria-labelledby="industry-heading">
-        <h2 id="industry-heading">观察行业</h2>
+        <h2 id="industry-heading">观察赛道</h2>
         <div class="industry-list" id="industry-list"></div>
       </section>
     </aside>
+
     <main class="shell">
       <header class="intro" aria-labelledby="title">
-        <div>
-          <h1 id="title">行业趋势洞察</h1>
+        <div class="intro-title">
+          <h1 id="title">AI 行业趋势洞察</h1>
           <p class="scope-note" id="scope-note"></p>
         </div>
         <div class="intro-actions">
@@ -40,28 +47,40 @@
             <a href="#weekly-review" id="weekly-date">周度公开研判</a>
             <span class="sample" id="sample-note"></span>
           </div>
+          <button class="primary-btn" id="top-draft-open" type="button">AI 起草研判</button>
           <button class="outline export" id="export" type="button"><i class="download-icon" aria-hidden="true"></i>导出研判</button>
+          <button class="mode-pill" id="theme-toggle" type="button" aria-pressed="false">深色玻璃</button>
         </div>
       </header>
+
       <div class="mobile-industry">
-        <label for="industry">观察行业</label>
+        <label for="industry">观察赛道</label>
         <select id="industry"></select>
       </div>
+
       <div id="workspace"></div>
+
       <section class="weekly-review" id="weekly-review" aria-labelledby="weekly-title">
         <div class="lower-head">
-          <div><h2 class="section-title" id="weekly-title">周度公开研判</h2><p id="weekly-window"></p></div>
+          <div>
+            <h2 class="section-title" id="weekly-title">周度公开研判</h2>
+            <p id="weekly-window"></p>
+          </div>
           <div class="weekly-actions">
-            <button class="text-button" type="button" id="weekly-restore" hidden>恢复正式快照</button>
+            <button class="text-button" type="button" id="weekly-restore" hidden>恢复已发布版本</button>
             <button class="outline weekly-draft-btn" type="button" id="weekly-draft-open">AI 起草初稿</button>
           </div>
         </div>
         <p id="weekly-coverage" role="status">正在加载公开证据。</p>
         <div class="weekly-list" id="weekly-items"></div>
       </section>
+
       <footer class="footer">
-        <span>AI Business Intelligence Lab</span>
-        <button class="text-button" type="button" data-static-action="method">评分、推演与数据口径</button>
+        <span class="footer-brand">
+          <img src="../favicon.svg" width="18" height="18" alt="">
+          <span>Roy Liu · 行业信号图表为合成推演样本，周度研判基于公开来源自动校验更新</span>
+        </span>
+        <button class="text-button" type="button" data-static-action="method">评分规则与数据口径</button>
       </footer>
       <div class="sr-only" role="status" id="status" aria-live="polite"></div>
     </main>

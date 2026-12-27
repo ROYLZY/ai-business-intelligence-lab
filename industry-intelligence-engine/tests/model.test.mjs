@@ -48,8 +48,9 @@ test('keeps the history anchored and updates short, medium, and long assumptions
 });
 
 test('each industry includes verifiable source links, all signal types and a gated observation', () => {
-  assert.equal(industries.length, 8);
-  assert.deepEqual(INDUSTRY_GROUPS.map(group => industries.filter(industry => industry.group === group).length), [5, 3]);
+  assert.equal(industries.length, 9);
+  assert.deepEqual(INDUSTRY_GROUPS.map(group => industries.filter(industry => industry.group === group).length), [1, 5, 3]);
+  assert.equal(industries[0].id, 'proart16-ai-creator');
   assert.deepEqual(industries.filter(industry => industry.section === '3C 电商经营').map(industry => industry.name),
     ['京东', '淘宝天猫', '抖音', '小红书']);
   const ids = new Set();
@@ -67,7 +68,7 @@ test('each industry includes verifiable source links, all signal types and a gat
     assert.ok(evaluated.some(item => !item.sufficient));
     assert.ok(evaluated.some(item => item.status === '优先验证' && project(item, 2, 'down', 0)));
   }
-  assert.equal(ids.size, 36);
+  assert.equal(ids.size, 40);
 });
 
 test('retail routes have distinct signals, evidence and replayable scenarios', () => {

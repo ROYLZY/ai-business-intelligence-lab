@@ -11,6 +11,7 @@ import {
 } from '../server/gemini-weekly-draft.mjs';
 import { PRELOADED_GEMINI_DRAFT, SAMPLE_SOURCE_PACK } from '../src/weekly-draft-ui.mjs';
 import { validateWeeklyReview } from '../src/weekly-review.mjs';
+import { parseFeedItems, selectRelevantSources } from '../scripts/auto-sync-weekly.mjs';
 
 const snapshot = JSON.parse(await readFile(new URL('../data/weekly-review.json', import.meta.url), 'utf8'));
 
@@ -145,4 +146,34 @@ test('local weekly draft middleware validates origin, filters hallucinations, an
   const denied = await call(failed);
   assert.equal(denied.code, 502);
   assert.doesNotMatch(denied.body.error, /raw internal error/);
+});
+
+test('RSS auto-sync parser extracts valid HTTPS items and filters relevant 3C/AI news', () => {
+  const sampleXml = `<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel>
+      <item>
+        <title><![CDATA[华硕 ProArt 创16 RTX Spark 实测：128GB 统一内存跑本地大模型]]></title>
+        <link>https://example.com/proart-16-spark</link>
+        <pubDate>Sun, 27 Dec 2026 08:00:00 GMT</pubDate>
+        <description><![CDATA[<p>京东 3C 旗舰创作本迎来端侧 AI 升级。</p>]]></description>
+      </item>
+      <item>
+        <title>某明星周末聚餐打卡美食街</title>
+        <link>https://example.com/entertainment</link>
+        <pubDate>Sun, 27 Dec 2026 09:00:00 GMT</pubDate>
+        <description>周末美食探店与休闲娱乐纪实报道。</description>
+      </item>
+      <item>
+        <title>不安全协议测试笔记本</title>
+        <link>http://insecure.example/test</link>
+        <pubDate>Sun, 27 Dec 2026 09:00:00 GMT</pubDate>
+        <description>AI PC 测试</description>
+      </item>
+    </channel></rss>`;
+  const items = parseFeedItems(sampleXml, 'IT之家');
+  assert.equal(items.length, 2);
+  const relevant = selectRelevantSources(items, '2026-12-27', 7, 5);
+  assert.equal(relevant.length, 1);
+  assert.equal(relevant[0].url, 'https://example.com/proart-16-spark');
+  assert.equal(relevant[0].publishedAt, '2026-12-27');
 });

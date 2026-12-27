@@ -10,7 +10,7 @@ const industryList = document.querySelector('#industry-list');
 const scopeNote = document.querySelector('#scope-note');
 const dialog = document.querySelector('#dialog');
 const status = document.querySelector('#status');
-const initialIndustry = industries.find(item => item.id === 'platform-retail');
+const initialIndustry = industries.find(item => item.id === 'proart16-ai-creator') ?? industries[0];
 const state = {
   industry: initialIndustry.id, signal: initialIndustry.signals[0].id,
   filter: '全部信号', factor: '', route: '', horizon: 0, scenario: 'base', strength: 0,
@@ -30,6 +30,28 @@ const rangePeriods = () => '近 ' + state.settings.recent + ' 周 / 前 ' + stat
 const choice = (label, action, value, active, style) =>
   '<button type="button" class="' + style + '" data-action="' + action + '" data-value="' + value + '" ' + pressed(active) + '>' + label + '</button>';
 
+// 深浅毛玻璃主题切换
+const themeToggle = document.querySelector('#theme-toggle');
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  if (themeToggle) {
+    themeToggle.textContent = theme === 'light' ? '深色玻璃' : '极光浅色';
+    themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
+  }
+  if (themeMeta) themeMeta.setAttribute('content', theme === 'light' ? '#f2f5fb' : '#070b14');
+}
+try {
+  const saved = localStorage.getItem('bi-lab-theme');
+  if (saved === 'dark' || saved === 'light') applyTheme(saved);
+} catch { /* ignore */ }
+themeToggle?.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  applyTheme(next);
+  try { localStorage.setItem('bi-lab-theme', next); } catch { /* ignore */ }
+  renderChart();
+});
+
 function signalRow(item) {
   const signal = item.signal;
   const active = signal.id === state.signal;
@@ -43,7 +65,7 @@ function signalRow(item) {
 
 function metrics(item) {
   return `<dl class="overview" aria-label="当前研判指标">
-    <div class="stat"><dt>综合研判分</dt><dd class="stat-value">${scoreLabel(item.score)}${item.score === null ? '' : '<small> / 100</small>'}</dd>
+    <div class="stat"><dt>综合研判分（门槛 ${state.settings.threshold}）</dt><dd class="stat-value">${scoreLabel(item.score)}${item.score === null ? '' : '<small> / 100</small>'}</dd>
       <dd><button class="text-button" type="button" data-action="method">评分拆解</button></dd></div>
     <div class="stat"><dt>来源变化率</dt><dd class="stat-value">${percent(item.rate)}</dd>
       <dd class="stat-detail">${rangePeriods()}</dd>
@@ -57,16 +79,24 @@ function metrics(item) {
 
 function actionSummary(item) {
   const action = recommendedAction(item);
+  const scoreOk = item.score !== null && item.score >= state.settings.threshold;
+  const sourceOk = item.support.length >= 2;
+  const evOk = item.dims.evidence >= 70;
   return `<section class="action-sheet" aria-labelledby="action-title">
     <div class="section-head"><h2 id="action-title">行动判断</h2>
       <span class="decision-state" data-priority="${item.status === '优先验证'}">${item.status}</span></div>
+    <div class="gate-strip" aria-label="行动三道门槛">
+      <span class="gate-pill ${scoreOk ? 'pass' : ''}">${scoreOk ? '✓' : '·'} 综合分 ≥ ${state.settings.threshold}</span>
+      <span class="gate-pill ${sourceOk ? 'pass' : ''}">${sourceOk ? '✓' : '·'} 独立支持 ≥ 2</span>
+      <span class="gate-pill ${evOk ? 'pass' : ''}">${evOk ? '✓' : '·'} 证据可靠 ≥ 70</span>
+    </div>
     <div class="driver-note"><span>主驱动</span><p>${item.signal.driver}</p></div>
     <h3>${action.title}</h3>
     <p class="action-owner">${action.owner}</p>
     <p class="action-verify">${action.metric}</p>
     <div class="action-links">
       <a class="outline" href="#decision">展开行动</a>
-      <button class="text-button" type="button" data-action="evidence">查看来源</button>
+      <button class="text-button" type="button" data-action="evidence">查看来源与反例</button>
     </div>
   </section>`;
 }
@@ -80,7 +110,7 @@ function forecastPanel(item) {
         choice(period.label + ' ' + period.months + ' 月', 'horizon', index, state.horizon === index, 'forecast-choice')).join('')}</div>` : ''}
     </div>
     ${forecast ? '<div class="chart-frame"><canvas id="trend-chart" role="img"></canvas><span class="chart-tooltip" id="chart-tooltip" aria-hidden="true" hidden></span></div><div class="chart-legend"><span><i></i>样本观察</span><span><i class="future"></i>情景推演</span><span id="forecast-level"></span></div>'
-      : '<p class="chart-empty">独立可比来源不足，先核对原始材料。</p>'}
+      : '<p class="chart-empty">独立可比来源不足两个，先核对原始材料再推演。</p>'}
     ${forecast ? `<div class="chart-controls">
       <div class="choice-group" role="group" aria-label="情景">${SCENARIOS.map(scenario =>
         choice(scenario.label, 'scenario', scenario.id, state.scenario === scenario.id, 'forecast-choice')).join('')}</div>
@@ -114,7 +144,7 @@ function decisions(item) {
 
 function pestelMatrix(signals) {
   return `<section class="pestel" id="pestel" aria-labelledby="pestel-title">
-    <div class="section-head"><h2 id="pestel-title">PESTEL 外部环境</h2><small>按驱动筛选信号</small></div>
+    <div class="section-head"><h2 id="pestel-title">PESTEL 外部环境</h2><small>点击按外部驱动筛选</small></div>
     <div class="pestel-grid">${PESTEL.map(([id, title, detail]) => {
       const count = signals.filter(signal => signal.factors.includes(id)).length;
       return `<button type="button" class="factor" data-action="factor" data-value="${id}" title="${detail}" ${pressed(state.factor === id)} ${count ? '' : 'disabled'}>
@@ -153,10 +183,10 @@ function render() {
           choice(channelLabel(channel), 'filter', channel, !state.factor && state.filter === channel, 'filter')).join('')}
           ${state.factor ? choice(typeLabel(state.factor) + ' ×', 'clear-factor', '', true, 'filter') : ''}
         </div>
-        <button class="outline settings" type="button" data-action="settings" aria-label="调整评估口径">评估口径</button>
+        <button class="outline settings" type="button" data-action="settings" aria-label="调整评估口径与门槛">门槛 ${state.settings.threshold} 分 · 口径</button>
       </div>
     </div>
-    <div class="signal-list${state.route ? ' route-signals' : ''}">${visible.length ? visible.map(signalRow).join('') : '<p class="empty-signals">该筛选下暂无信号，切换信号类型或 PESTEL 维度查看。</p>'}</div>
+    <div class="signal-list${state.route ? ' route-signals' : ''}">${visible.length ? visible.map(signalRow).join('') : '<p class="empty-signals">该筛选下暂无信号，可切换信号类型或 PESTEL 维度。</p>'}</div>
   </section>
   ${metrics(selected)}
   <div class="analysis-grid">${forecastPanel(selected)}${actionSummary(selected)}</div>
@@ -190,11 +220,13 @@ function inspectChart(canvas, tooltip, event) {
 function renderChart() {
   const canvas = document.querySelector('#trend-chart');
   const sparkline = document.querySelector('#sparkline');
-  if (sparkline) drawSparkline(sparkline, selected.history);
-  if (!canvas) return;
+  if (sparkline && selected) drawSparkline(sparkline, selected.history);
+  if (!canvas || !selected) return;
   const data = project(selected, state.horizon, state.scenario, state.strength);
+  if (!data) return;
   chartPoints = drawTrend(canvas, selected.history, data) ?? [];
-  document.querySelector('#chart-tooltip').hidden = true;
+  const tip = document.querySelector('#chart-tooltip');
+  if (tip) tip.hidden = true;
   canvas.setAttribute('aria-label', '样本基准周为 100，' + HORIZONS[state.horizon].months + ' 个月后情景指数 ' + data.end);
   document.querySelector('#forecast-level').textContent = '期末 ' + data.end + (state.scenario !== 'base' || state.strength ? ' · 原基准 ' + data.baseline : '');
   document.querySelector('#forecast-assumption').textContent = data.assumption;
@@ -210,17 +242,16 @@ function showDialog(title, subtitle, content) {
 
 function openMethod() {
   const evaluated = selected;
-  showDialog('评分拆解', evaluated.signal.title + ' · v' + MODEL_VERSION, `
+  showDialog('评分拆解与三道门槛', evaluated.signal.title + ' · v' + MODEL_VERSION, `
     <ul class="bars">${DIMENSIONS.map(dim => {
       const value = evaluated.dims[dim.id];
       return `<li><strong>${dim.label} · ${dim.weight}%</strong>
         ${value === null ? '<span>待核验</span>' : `<meter min="0" max="100" value="${value}" aria-label="${dim.label}"></meter>`}
         <span>${scoreLabel(value)}</span></li>`;
     }).join('')}</ul>
-    <p class="dialog-note">可比来源的变化率中位数 ${deltaText(evaluated.rate)} · 连续上升 ${evaluated.upwardWeeks ?? '—'} 周。判定依据为「${evaluated.reason}」。</p>
-    <p class="dialog-note">影响环节 · ${evaluated.signal.affected.join('、')}</p>
+    <p class="dialog-note"><strong>三道保险同时达标才进入「优先验证」：</strong>① 五维加权综合分 ≥ ${state.settings.threshold}（可在「口径」里按风险偏好调整）；② 至少 2 个独立支持来源（同源转载自动去重）；③ 证据可靠性 ≥ 70 分（含反例自动扣分）。</p>
+    <p class="dialog-note">可比来源变化率中位数 ${deltaText(evaluated.rate)} · 连续上升 ${evaluated.upwardWeeks ?? '—'} 周。当前判定：「${evaluated.reason}」。</p>
     <p class="dialog-note">商业价值 · ${evaluated.signal.value.rationale}</p>
-    <p class="dialog-note">行业阶段「${lifecycle(industry.market)}」取决于模拟增速 ${industry.market.growth}%、渗透率 ${industry.market.penetration}% 和标准化程度。</p>
     <p class="dialog-note"><a class="doc-link" href="./docs/methodology.md" target="_blank" rel="noopener">阅读完整方法、权重和情景公式 ↗</a></p>`);
 }
 
@@ -228,22 +259,22 @@ function openEvidence(sourceId) {
   showDialog('来源与反例', selected.signal.title + ' · ' + rangePeriods(), `
     <div class="source-list">${selected.sources.map(source => `<details class="source-row" ${source.id === sourceId ? 'open' : ''}>
       <summary><strong>${source.label}</strong> · ${source.stance} · ${source.problem || deltaText(source.rate)}</summary>
-      <p>${source.observation}</p><p>来源可靠性 ${source.quality} / 100 · 合成独立来源 ${source.organization}</p>
+      <p>${source.observation}</p><p>来源可靠性 ${source.quality} / 100 · 独立来源标识 ${source.organization}</p>
       <p class="mono">前窗 ${source.baseline.map(value => value ?? '缺').join(' / ')} ｜ 近窗 ${source.recent.map(value => value ?? '缺').join(' / ')}</p>
     </details>`).join('')}</div>
-    <p class="dialog-note">计数单位为该来源每周有效观察条数。反例用于检查结论边界和投入风险。</p>`);
+    <p class="dialog-note">同源转载自动去重只计一次；反例用于检查投入风险与结论边界。</p>`);
 }
 
 function openSettings() {
   const options = (values, current) => values.map(value =>
     '<option value="' + value + '"' + (value === current ? ' selected' : '') + '>' + value + '</option>').join('');
-  showDialog('评估口径', '当前使用截至 ' + AS_OF + ' 的固定合成样本。评估窗口会重新计算，样本随数据版本更新。', `
+  showDialog('评估口径与行动门槛', '可按业务风险偏好调严或放宽行动门槛（默认 75 分）与对照周数。', `
     <form class="modal-fields" id="settings-form">
       <label>近期窗口（周）<select name="recent">${options([3, 4, 5, 6], state.settings.recent)}</select></label>
       <label>对照窗口（周）<select name="baseline">${options([4, 6, 8], state.settings.baseline)}</select></label>
       <label>行动门槛（分）<select name="threshold">${options([70, 75, 80, 85, 90], state.settings.threshold)}</select></label>
-      <p class="dialog-note" id="settings-message" role="status">两个窗口合计最多 12 周。</p>
-      <button class="outline" type="submit">重新评估</button>
+      <p class="dialog-note" id="settings-message" role="status">两个窗口合计最多 12 周；提高门槛会过滤掉边缘信号。</p>
+      <button class="primary-btn" type="submit">重新评估</button>
     </form>`);
 }
 
@@ -300,8 +331,7 @@ function changeIndustry(id, route = '') {
 }
 
 const sampleNote = document.querySelector('#sample-note');
-sampleNote.textContent = '合成样本截至 ' + AS_OF;
-sampleNote.title = '固定快照。调整推演假设会重算指数，观察数据随样本版本更新。';
+sampleNote.textContent = '推演样本截至 ' + AS_OF;
 const industryGroups = INDUSTRY_GROUPS.map(label => {
   const items = industries.filter(industry => industry.group === label);
   const sections = [...new Set(items.map(industry => industry.section ?? label))].map(section => ({
@@ -336,6 +366,7 @@ industryList.innerHTML = industryGroups.map(({ label, sections }, index) =>
       </div>`;
     }).join('')}
   </div>`).join('');
+
 chooser.addEventListener('change', () => changeIndustry(...chooser.value.split('/')));
 industryList.addEventListener('click', event => {
   const control = event.target.closest('button[data-industry]');
@@ -408,4 +439,5 @@ attachWeeklyDraftModal({
   section: weeklySection,
   dateLink: weeklyDateLink,
   getPublished: () => publishedWeekly,
+  extraTriggers: [document.querySelector('#top-draft-open')],
 });
