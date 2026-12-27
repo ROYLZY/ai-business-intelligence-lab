@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { VERDICT_LABELS } from '../types';
 import type { CounterMoveResponse, StrategyAnalysis } from '../types';
 
-type Lens = 'jd' | 'brand' | 'both';
+type Lens = 'all' | 'jd' | 'douyin' | 'brand';
 
 export function StrategyRail({
   analysis,
@@ -15,14 +15,16 @@ export function StrategyRail({
   aiPlan: CounterMoveResponse | null;
   onOpenCounterMove: () => void;
 }) {
-  const [lens, setLens] = useState<Lens>('both');
+  const [lens, setLens] = useState<Lens>('all');
   const focused = analysis.evaluated.find(item => item.brand.id === focusedId) ?? analysis.self;
   const isRival = focused.brand.role !== 'self';
+  const proximityVal = isRival ? focused.distanceToSelf : analysis.nearestRival.distanceToSelf;
+  const proximityHint = isRival ? focused.proximityLabel : analysis.nearestRival.proximityLabel;
 
-  return <aside className="glass-panel strategy-rail" aria-label="双视角战略决策建议">
+  return <aside className="glass-panel strategy-rail" aria-label="全域广告与战略决策建议">
     <section className="verdict-box">
       <div className="verdict-top">
-        <span className="muted-label">{isRival ? `对 ${focused.brand.name} 互动策略` : '自身总体战略判定'}</span>
+        <span className="muted-label">{isRival ? `对「${focused.brand.name}」打法建议` : '自身总体战略定调'}</span>
         <span className={'verdict-chip lg ' + focused.verdict}>{VERDICT_LABELS[focused.verdict]}</span>
       </div>
       <div className="kpi-trio">
@@ -32,26 +34,27 @@ export function StrategyRail({
         </div>
         <div className="kpi-cell">
           <strong className="mono">{focused.premiumScore.toFixed(1)}</strong>
-          <span>品牌溢价指数</span>
+          <span>品牌溢价力</span>
         </div>
         <div className="kpi-cell accent">
-          <strong className="mono">{isRival ? focused.distanceToSelf.toFixed(1) : analysis.nearestRival.distanceToSelf.toFixed(1)}</strong>
-          <span>{isRival ? '距自身欧氏距离' : '最近竞品距离'}</span>
+          <strong className="mono">{proximityVal.toFixed(1)}</strong>
+          <span title="数值越小说明与对手客群越贴身撞车">{proximityHint}</span>
         </div>
       </div>
       <p className="verdict-reason">{focused.verdictReason}</p>
     </section>
 
-    <div className="apple-segmented full" role="tablist" aria-label="决策视角切换">
-      <button role="tab" aria-selected={lens === 'jd'} onClick={() => setLens('jd')}>京东平台优化</button>
-      <button role="tab" aria-selected={lens === 'brand'} onClick={() => setLens('brand')}>品牌战略调向</button>
-      <button role="tab" aria-selected={lens === 'both'} onClick={() => setLens('both')}>双视角</button>
+    <div className="apple-segmented quad" role="tablist" aria-label="决策视角切换">
+      <button role="tab" aria-selected={lens === 'all'} onClick={() => setLens('all')}>全域总览</button>
+      <button role="tab" aria-selected={lens === 'jd'} onClick={() => setLens('jd')}>京东货架</button>
+      <button role="tab" aria-selected={lens === 'douyin'} onClick={() => setLens('douyin')}>抖音种草</button>
+      <button role="tab" aria-selected={lens === 'brand'} onClick={() => setLens('brand')}>品牌调向</button>
     </div>
 
-    {(lens === 'jd' || lens === 'both') && <section className="lens-group">
+    {(lens === 'jd' || lens === 'all') && <section className="lens-group">
       <div className="lens-head">
-        <h3>京东平台优化建议</h3>
-        <span>货架与投放</span>
+        <h3>京东货架与京准通</h3>
+        <span>承接与收口</span>
       </div>
       <div className="action-stack">
         {analysis.jdActions.map(card => <article key={card.title} className="action-card">
@@ -64,10 +67,26 @@ export function StrategyRail({
       </div>
     </section>}
 
-    {(lens === 'brand' || lens === 'both') && <section className="lens-group">
+    {(lens === 'douyin' || lens === 'all') && <section className="lens-group">
       <div className="lens-head">
-        <h3>品牌战略调向建议</h3>
-        <span>心智与产品线</span>
+        <h3>抖音内容种草协同</h3>
+        <span>截流回京东</span>
+      </div>
+      <div className="action-stack">
+        {analysis.douyinActions.map(card => <article key={card.title} className="action-card">
+          <div className="action-top">
+            <h4>{card.title}</h4>
+            <span className="anchor-pill mono">{card.metricAnchor}</span>
+          </div>
+          <p>{card.detail}</p>
+        </article>)}
+      </div>
+    </section>}
+
+    {(lens === 'brand' || lens === 'all') && <section className="lens-group">
+      <div className="lens-head">
+        <h3>品牌长期调向</h3>
+        <span>心智与护城河</span>
       </div>
       <div className="action-stack">
         {analysis.brandActions.map(card => <article key={card.title} className="action-card">
@@ -82,7 +101,7 @@ export function StrategyRail({
 
     <section className="ai-preview-box">
       <div className="ai-preview-head">
-        <strong>Gemini 反制预演</strong>
+        <strong>Gemini 反制推演</strong>
         <button className="text-action" onClick={onOpenCounterMove}>打开推演 →</button>
       </div>
       <p>{aiPlan ? aiPlan.headline : analysis.quickCounterMove}</p>

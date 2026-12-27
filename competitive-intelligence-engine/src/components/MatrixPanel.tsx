@@ -54,7 +54,7 @@ export function MatrixPanel({
           <tr>
             <th>价格带 (RMB)</th>
             {track.brands.map(brand => <th key={brand.id} className={brand.id === focusedId ? 'col-focus' : ''}>
-              <button className="th-btn" onClick={() => onFocus(brand.id)}>{brand.name}</button>
+              <button className="th-btn" title={brand.name} onClick={() => onFocus(brand.id)}>{brand.bubbleLabel || brand.name}</button>
             </th>)}
           </tr>
         </thead>

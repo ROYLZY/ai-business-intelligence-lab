@@ -1,5 +1,6 @@
 export type BrandRole = 'self' | 'premium' | 'balanced' | 'value' | 'price_war';
 export type VerdictType = 'differentiate' | 'head_on' | 'avoid';
+export type ShockType = 'price_cut' | 'new_launch' | 'traffic_blitz';
 
 export type BrandDimensions = {
   // 产品竞争力三子维 (0-100)
@@ -24,9 +25,10 @@ export type BrandInput = {
   id: string;
   name: string;
   shortTag: string;
+  bubbleLabel?: string;       // 气泡图精简展示名（防长名溢出）
   role: BrandRole;
-  marketShare: number;        // 百分比，例如 14.2
-  shareTrend: number;         // 近两季份额变动百分点，例如 +1.4 / -0.8
+  marketShare: number;        // 百分比，例如 16.4
+  shareTrend: number;         // 近两季份额变动百分点
   avgPrice: number;           // 均价（元）
   dimensions: BrandDimensions;
   barriers: BarrierProfile;
@@ -54,6 +56,11 @@ export type TrackDataset = {
     attackSceneKeywords: string;
     avoidGenericKeywords: string;
   };
+  douyinContext?: {
+    hookAngle: string;
+    creatorProof: string;
+    jdHandoff: string;
+  };
   brandContext: {
     positioningShift: string;
     portfolioPruneTarget: string;
@@ -64,8 +71,9 @@ export type TrackDataset = {
 export type ModelControls = {
   productWeight: number;      // 20-80，默认 55（品牌权重 = 100 - productWeight）
   shockEnabled: boolean;      // 是否启用竞品冲击假设
+  shockType: ShockType;       // 战况类型：降价 / 新品抢跑 / 大促砸投流
   shockBrandId: string;       // 发起冲击的竞品 ID
-  shockPriceCutPct: number;   // 降价幅度 0-20，默认 8
+  shockPriceCutPct: number;   // 冲击强度 2-20，默认 8
 };
 
 export type EvaluatedBrand = {
@@ -76,7 +84,8 @@ export type EvaluatedBrand = {
   basePremiumScore: number;   // 未受冲击时的 Y
   compositeScore: number;     // 按权重合成的综合竞争力
   barrierAverage: number;     // 五维壁垒均分
-  distanceToSelf: number;     // 与自身品牌的欧氏距离
+  distanceToSelf: number;     // 竞争贴身距离（数值越小撞车越近）
+  proximityLabel: string;     // 大白话贴身度（贴身肉搏 / 同场竞争 / 错位安全区）
   verdict: VerdictType;       // 针对该品牌的互动策略 / 自身总定调
   verdictReason: string;
 };
@@ -108,13 +117,14 @@ export type StrategyAnalysis = {
   opportunityBand: PriceBandInsight;
   redOceanBand: PriceBandInsight;
   jdActions: ActionCard[];
+  douyinActions: ActionCard[];
   brandActions: ActionCard[];
   quickCounterMove: string;
 };
 
 export type CounterMoveScenario = {
   rivalName: string;
-  moveType: 'price_cut' | 'new_launch' | 'traffic_blitz';
+  moveType: ShockType;
   intensityPct: number;
   customNote?: string;
 };
@@ -135,6 +145,12 @@ export const VERDICT_LABELS: Record<VerdictType, string> = {
   differentiate: '差异化切入',
   head_on: '正面竞争',
   avoid: '避开红海',
+};
+
+export const SHOCK_TYPE_LABELS: Record<ShockType, string> = {
+  price_cut: '突袭降价',
+  new_launch: '新品抢跑',
+  traffic_blitz: '大促投流',
 };
 
 export const BARRIER_LABELS: Record<keyof BarrierProfile, string> = {

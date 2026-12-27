@@ -4,6 +4,7 @@ import type {
   EvaluatedBrand,
   ModelControls,
   PriceBandInsight,
+  ShockType,
   StrategyAnalysis,
   TrackDataset,
   VerdictType,
@@ -16,6 +17,7 @@ export function defaultControls(track: TrackDataset): ModelControls {
   return {
     productWeight: 55,
     shockEnabled: false,
+    shockType: 'price_cut',
     shockBrandId: track.defaultShockBrandId,
     shockPriceCutPct: 8,
   };
@@ -36,6 +38,13 @@ function barrierAvg(brand: BrandInput): number {
   return round1(values.reduce((sum, v) => sum + v, 0) / values.length);
 }
 
+function proximityText(distance: number, isSelf: boolean): string {
+  if (isSelf) return '自身基准';
+  if (distance <= 22) return '高度贴身抢客';
+  if (distance <= 38) return '同场交锋区';
+  return '错位安全区';
+}
+
 function applyShock(
   brand: BrandInput,
   baseX: number,
@@ -47,15 +56,43 @@ function applyShock(
     return { x: baseX, y: baseY };
   }
   const pct = controls.shockPriceCutPct;
+  const type = controls.shockType;
+
   if (brand.id === controls.shockBrandId) {
-    // 竞品主动降价：短期性价比推高产品竞争力，但折损品牌溢价能力
+    if (type === 'new_launch') {
+      // 新品抢跑：产品竞争力显著跃升，品牌声量小幅抬升
+      return {
+        x: round1(clamp(baseX + pct * 0.7)),
+        y: round1(clamp(baseY + pct * 0.35)),
+      };
+    }
+    if (type === 'traffic_blitz') {
+      // 大促猛砸投流：短期品牌心智与曝光势能抬升，但产品本身未变
+      return {
+        x: baseX,
+        y: round1(clamp(baseY + pct * 0.5)),
+      };
+    }
+    // 默认突袭降价：短期性价比推高产品竞争力，但折损品牌溢价能力
     return {
       x: round1(clamp(baseX + pct * 0.55)),
       y: round1(clamp(baseY - pct * 0.85)),
     };
   }
+
   if (brand.role === 'self') {
-    // 自身品牌受到临近价格带降价挤压，产品相对竞争力小幅承压，但坚守价位可维持品牌溢价
+    if (type === 'new_launch') {
+      return {
+        x: round1(clamp(baseX - pct * 0.35)),
+        y: round1(clamp(baseY - pct * 0.15)),
+      };
+    }
+    if (type === 'traffic_blitz') {
+      return {
+        x: baseX,
+        y: round1(clamp(baseY - pct * 0.3)),
+      };
+    }
     const pressureFactor = shockTargetRole === 'premium' ? 0.38 : 0.28;
     return {
       x: round1(clamp(baseX - pct * pressureFactor)),
@@ -65,31 +102,32 @@ function applyShock(
   return { x: baseX, y: baseY };
 }
 
-function classifyRival(selfItem: { x: number; y: number; barrier: number }, rival: { x: number; y: number; barrier: number; role: BrandInput['role'] }, distance: number): { verdict: VerdictType; reason: string } {
-  // 纯低价价格战对手：壁垒低且溢价低，跟进只会破坏毛利，直接避开红海
+function classifyRival(
+  selfItem: { x: number; y: number; barrier: number },
+  rival: { x: number; y: number; barrier: number; role: BrandInput['role'] },
+  distance: number,
+): { verdict: VerdictType; reason: string } {
   if (rival.role === 'price_war' || (rival.y < 30 && rival.x < 45)) {
     return {
       verdict: 'avoid',
-      reason: '对手以低价走量为主、品牌溢价偏低，正面跟价会直接侵蚀毛利，建议避开低价红海。',
+      reason: '对手靠低价走量、溢价很低，跟它卷价格只会把毛利打薄，直接避开红海。',
     };
   }
-  // 头部高壁垒溢价对手：溢价与综合壁垒显著领先，避免硬碰硬
   if (rival.y - selfItem.y >= 24 && rival.barrier - selfItem.barrier >= 14) {
     return {
       verdict: 'avoid',
-      reason: `对手品牌溢价领先 ${round1(rival.y - selfItem.y)} 分、综合壁垒高 ${round1(rival.barrier - selfItem.barrier)} 分，不宜正面硬碰，应切入其供给薄弱价位带。`,
+      reason: `对手品牌溢价高出 ${round1(rival.y - selfItem.y)} 分、综合壁垒高 ${round1(rival.barrier - selfItem.barrier)} 分，不宜硬拼品牌光环，应改用差异卖点切入空白价位。`,
     };
   }
-  // 产品力我方占优或接近，且品牌溢价差距可控（或距离较近）：可正面争夺增量
   if (selfItem.x >= rival.x - 4 && rival.y - selfItem.y <= 22 && distance <= 36) {
     return {
       verdict: 'head_on',
-      reason: `我方产品竞争力占优（${selfItem.x} vs ${rival.x}），溢价差距在可追赶区间内，可围绕核心卖点正面争夺转化。`,
+      reason: `我方产品硬实力占优（${selfItem.x} vs ${rival.x}），品牌差距在可追赶区间，可直接围绕核心卖点正面抢单。`,
     };
   }
   return {
     verdict: 'differentiate',
-    reason: '双方定位存在错位空间，建议通过细分场景与稀缺配置建立差异化切入点。',
+    reason: '双方核心人群有错位空间，适合通过细分场景与稀缺配置建立差异化切入点。',
   };
 }
 
@@ -105,24 +143,24 @@ function classifySelfOverall(
   if (selfX >= 60 && highPremiumRivals.length > 0 && opportunityBand.tag === 'whitespace') {
     return {
       verdict: 'differentiate',
-      reason: `产品竞争力位居前列（${selfX}），但品牌溢价（${selfY}）低于头部对手；借「${opportunityBand.band}」高潜空白带做差异化切入是最优解。`,
+      reason: `产品硬实力排在前列（${selfX}），但品牌溢价（${selfY}）仍低于头部阵营；卡住「${opportunityBand.band}」空白带做差异化抢单是最优解。`,
     };
   }
   if (strongProductAdvantage && selfY >= 62) {
     return {
       verdict: 'head_on',
-      reason: `产品力（${selfX}）与品牌溢价（${selfY}）双线具备正面抗衡能力，可围绕主力价位带发起正面份额争夺。`,
+      reason: `产品力（${selfX}）与品牌溢价（${selfY}）均具优势，可围绕主力价位带发起正面份额争夺。`,
     };
   }
   if (selfX < 50 && selfY < 45) {
     return {
       verdict: 'avoid',
-      reason: '当前产品力与品牌溢价尚未建立相对优势，不宜全面铺开正面投放，需先聚焦单点爆品避开红海。',
+      reason: '产品力与品牌溢价尚未建立优势，不宜盲目铺开正面投放，先聚焦单点爆品。',
     };
   }
   return {
     verdict: 'differentiate',
-    reason: `综合坐标 (${selfX}, ${selfY})，优先借差异化卖点与空白价位带避开同质化价格战。`,
+    reason: `当前坐标 (${selfX}, ${selfY})，优先借差异卖点与空白价位带避开同质化价格战。`,
   };
 }
 
@@ -141,15 +179,16 @@ function analyzePriceBands(track: TrackDataset): {
     return { band, index, selfSkus, rivalSkus, totalSkus };
   });
 
-  // 找红海挤压带：非最高价位带里竞品 SKU 最密集的价格带
+  // 红海挤压带：非最高价位带里竞品最密集的价格带
   const redCandidate = [...raw]
     .filter(item => item.index < raw.length - 1)
     .sort((a, b) => b.rivalSkus - a.rivalSkus || b.totalSkus - a.totalSkus)[0] ?? raw[1];
 
-  // 找高潜空白带：中高端区间（索引 1..len-2）里竞品密度相对低且我方已有布局或最适合切入的价位带
+  // 高潜空白带：中高价位区间（索引 2..len-2）里我方已布局优先、且竞品供给最稀薄的价位带
   const midHigh = raw.filter(item => item.index >= 2 && item.index <= raw.length - 2);
-  const whiteCandidate = [...(midHigh.length ? midHigh : raw)]
-    .sort((a, b) => (a.rivalSkus - b.rivalSkus) || (b.selfSkus - a.selfSkus))[0] ?? raw[2];
+  const pool = midHigh.length ? midHigh : raw;
+  const whiteCandidate = [...pool]
+    .sort((a, b) => Number(b.selfSkus > 0) - Number(a.selfSkus > 0) || (a.rivalSkus - b.rivalSkus))[0] ?? raw[2];
 
   const bands: PriceBandInsight[] = raw.map(item => {
     if (item.index === whiteCandidate.index) {
@@ -173,9 +212,15 @@ function analyzePriceBands(track: TrackDataset): {
 
 export function analyzeCompetition(track: TrackDataset, inputControls?: Partial<ModelControls>): StrategyAnalysis {
   const defaults = defaultControls(track);
+  const shockTypeRaw = inputControls?.shockType ?? defaults.shockType;
+  const shockType: ShockType = ['price_cut', 'new_launch', 'traffic_blitz'].includes(shockTypeRaw)
+    ? shockTypeRaw
+    : 'price_cut';
+
   const controls: ModelControls = {
     productWeight: clamp(Math.round(inputControls?.productWeight ?? defaults.productWeight), 20, 80),
     shockEnabled: Boolean(inputControls?.shockEnabled ?? defaults.shockEnabled),
+    shockType,
     shockBrandId: inputControls?.shockBrandId ?? defaults.shockBrandId,
     shockPriceCutPct: clamp(Math.round(inputControls?.shockPriceCutPct ?? defaults.shockPriceCutPct), 0, 20),
   };
@@ -187,15 +232,7 @@ export function analyzeCompetition(track: TrackDataset, inputControls?: Partial<
     const baseY = basePremiumScore(brand);
     const { x, y } = applyShock(brand, baseX, baseY, controls, shockTarget?.role ?? null);
     const composite = round1((x * controls.productWeight + y * brandWeight) / 100);
-    return {
-      brand,
-      baseX,
-      baseY,
-      x,
-      y,
-      composite,
-      barrier: barrierAvg(brand),
-    };
+    return { brand, baseX, baseY, x, y, composite, barrier: barrierAvg(brand) };
   });
 
   const selfPoint = rawPoints.find(item => item.brand.role === 'self') ?? rawPoints[0];
@@ -219,6 +256,7 @@ export function analyzeCompetition(track: TrackDataset, inputControls?: Partial<
         compositeScore: item.composite,
         barrierAverage: item.barrier,
         distanceToSelf: distance,
+        proximityLabel: proximityText(distance, false),
         verdict,
         verdictReason: reason,
       };
@@ -234,6 +272,7 @@ export function analyzeCompetition(track: TrackDataset, inputControls?: Partial<
     compositeScore: selfPoint.composite,
     barrierAverage: selfPoint.barrier,
     distanceToSelf: 0,
+    proximityLabel: '自身基准',
     verdict: selfVerdict.verdict,
     verdictReason: selfVerdict.reason,
   };
@@ -243,60 +282,97 @@ export function analyzeCompetition(track: TrackDataset, inputControls?: Partial<
   const headOnRival = rivalsEvaluated.find(item => item.verdict === 'head_on') ?? nearestRival;
   const avoidLowRival = rivalsEvaluated.find(item => item.brand.role === 'price_war') ?? rivalsEvaluated[rivalsEvaluated.length - 1];
 
-  // 计算「潜在差异化空间」高亮区域（高产品力 + 中等至中高溢价且头部未完全垄断的区间）
   const whitespaceBox = {
-    xMin: 56,
-    xMax: 94,
-    yMin: 18,
-    yMax: 58,
-    label: '潜在差异化空间',
+    xMin: 58,
+    xMax: 95,
+    yMin: Math.max(18, Math.min(48, Math.round(selfEvaluated.premiumScore - 18))),
+    yMax: Math.min(82, Math.max(58, Math.round(selfEvaluated.premiumScore + 14))),
+    label: '差异化高潜空间',
   };
 
-  const shockPrefix = controls.shockEnabled && shockTarget
-    ? `【已触发 ${shockTarget.name} 降价 -${controls.shockPriceCutPct}% 冲击】`
+  const shockSummary = controls.shockEnabled && shockTarget
+    ? controls.shockType === 'new_launch'
+      ? `【${shockTarget.name} 新品抢跑 +${controls.shockPriceCutPct}%】`
+      : controls.shockType === 'traffic_blitz'
+        ? `【${shockTarget.name} 大促增投 +${controls.shockPriceCutPct}%】`
+        : `【${shockTarget.name} 降价 -${controls.shockPriceCutPct}%】`
     : '';
 
   const jdActions: ActionCard[] = [
     {
-      title: `1. 价位带卡位（主攻 ${opportunity.band} 空白带）`,
-      detail: `${shockPrefix}集中主推预算卡位 ${opportunity.band}（竞品合计仅 ${opportunity.rivalSkus} 款，我方 ${opportunity.selfSkus} 款），避开 ${redOcean.band} 红海价格绞杀（竞品 ${redOcean.rivalSkus} 款）。`,
-      metricAnchor: `${opportunity.band} · 竞品 ${opportunity.rivalSkus} SKU`,
+      title: `1. 价位带卡位（守住 ${opportunity.band} 空白带）`,
+      detail: `${shockSummary}把主推预算集中在 ${opportunity.band}（竞品仅 ${opportunity.rivalSkus} 款，我方 ${opportunity.selfSkus} 款），坚决避开 ${redOcean.band} 红海价格绞杀（竞品 ${redOcean.rivalSkus} 款）。`,
+      metricAnchor: `${opportunity.band} · 竞品 ${opportunity.rivalSkus} 款`,
     },
     {
-      title: `2. 京准通攻防（守核心、抢 ${headOnRival.brand.name} 长尾、避 ${avoidLowRival.brand.name}）`,
-      detail: `守住自身核心型号词；在搜索与推荐池重点截取 ${headOnRival.brand.name} 的「${track.jdContext.attackSceneKeywords}」场景词；否定过滤「${track.jdContext.avoidGenericKeywords}」。`,
-      metricAnchor: `最近竞品距 ${nearestRival.distanceToSelf}`,
+      title: `2. 京准通攻防（抢 ${headOnRival.brand.name}、避 ${avoidLowRival.brand.name}）`,
+      detail: controls.shockEnabled && controls.shockType === 'traffic_blitz'
+        ? `对手大促猛砸大词拉高点击价，立刻暂停「${track.jdContext.avoidGenericKeywords}」高价硬拼，预算全切向「${track.jdContext.attackSceneKeywords}」高意图长尾词与再营销收口。`
+        : `守住自身型号搜索词；重点截取 ${headOnRival.brand.name} 的「${track.jdContext.attackSceneKeywords}」高意图场景词，否定过滤「${track.jdContext.avoidGenericKeywords}」。`,
+      metricAnchor: `贴身度 ${nearestRival.distanceToSelf} · ${nearestRival.proximityLabel}`,
     },
     {
-      title: '3. 货架卖点排序与促销底线',
-      detail: controls.shockEnabled && shockTarget
-        ? `首图强化「${track.jdContext.heroSpecHighlight}」；面对 ${shockTarget.name} -${controls.shockPriceCutPct}% 降价，直降底线严控在 ${track.jdContext.promoFloorPct}% 以内，优先以延保/场景赠品稳住成交价。`
-        : `首图与商详前两屏突出「${track.jdContext.heroSpecHighlight}」，大促直降底线控制在 ${track.jdContext.promoFloorPct}% 以内，避免滑入低毛利区。`,
+      title: '3. 货架卖点与毛利底线',
+      detail: controls.shockEnabled && shockTarget && controls.shockType === 'price_cut'
+        ? `商详首屏死磕「${track.jdContext.heroSpecHighlight}」；面对 ${shockTarget.name} -${controls.shockPriceCutPct}% 降价，直降底线严控在 ${track.jdContext.promoFloorPct}% 内，改用 12 期免息 + 官方延保/权益包稳价。`
+        : controls.shockEnabled && shockTarget && controls.shockType === 'new_launch'
+          ? `商详首屏放大「${track.jdContext.heroSpecHighlight}」与京东现货次日达，用实机对比卡截流 ${shockTarget.name} 预售等待期订单。`
+          : `商详前两屏突出「${track.jdContext.heroSpecHighlight}」，大促直降底线严控在 ${track.jdContext.promoFloorPct}% 内，避免滑入低毛利区。`,
       metricAnchor: `直降底线 ≤ ${track.jdContext.promoFloorPct}%`,
+    },
+  ];
+
+  const dy = track.douyinContext ?? {
+    hookAngle: `前 3 秒实拍「${track.jdContext.heroSpecHighlight}」真实场景对比，跳出枯燥参数念稿`,
+    creatorProof: `联动垂类专业测评达人围绕「${track.jdContext.attackSceneKeywords}」做横评实测`,
+    jdHandoff: '评论区与直播间置顶精确型号词与京东免息权益，引流回京东京准通品牌词收口成交',
+  };
+
+  const douyinActions: ActionCard[] = [
+    {
+      title: '1. 短视频前 3 秒痛点钩子',
+      detail: controls.shockEnabled && shockTarget
+        ? `${shockSummary}${dy.hookAngle}，把观望人群从比低价拉回真实使用代差。`
+        : dy.hookAngle,
+      metricAnchor: '完播率 · 有效进店',
+    },
+    {
+      title: '2. 达人测评与场景截流',
+      detail: dy.creatorProof,
+      metricAnchor: `聚焦 ${opportunity.band}`,
+    },
+    {
+      title: '3. 抖音种草 → 京东搜索收口',
+      detail: dy.jdHandoff,
+      metricAnchor: '站外种草 · 站内收口',
     },
   ];
 
   const brandActions: ActionCard[] = [
     {
       title: '1. 品牌心智定位调向',
-      detail: `${track.brandContext.positioningShift}，将品牌溢价指数从 ${selfEvaluated.premiumScore} 分稳步抬升至 60+ 区间。`,
-      metricAnchor: `品牌溢价 ${selfEvaluated.premiumScore} → 60+`,
+      detail: `${track.brandContext.positioningShift}，将品牌溢价指数从 ${selfEvaluated.premiumScore} 分稳步向更高梯度拉升。`,
+      metricAnchor: `品牌溢价 ${selfEvaluated.premiumScore} 分`,
     },
     {
       title: '2. 产品线矩阵补位与精简',
-      detail: `${track.brandContext.portfolioPruneTarget}，强化 ${opportunity.band} 核心价格带梯队。`,
+      detail: `${track.brandContext.portfolioPruneTarget}，强化 ${opportunity.band} 核心价位梯队。`,
       metricAnchor: `自身均价 ¥${selfPoint.brand.avgPrice.toLocaleString('zh-CN')}`,
     },
     {
-      title: '3. 高端竞争壁垒建设优先级',
-      detail: `${track.brandContext.moatPriority}；当前最大壁垒差在品牌心智（${selfPoint.brand.barriers.brandEquity}）与口碑复购（${selfPoint.brand.barriers.userRetention}）。`,
-      metricAnchor: `壁垒均分 ${selfEvaluated.barrierAverage}`,
+      title: '3. 高端护城河建设优先级',
+      detail: `${track.brandContext.moatPriority}；重点补齐品牌心智（${selfPoint.brand.barriers.brandEquity}）与口碑复购（${selfPoint.brand.barriers.userRetention}）。`,
+      metricAnchor: `护城河均分 ${selfEvaluated.barrierAverage}`,
     },
   ];
 
   const quickCounterMove = controls.shockEnabled && shockTarget
-    ? `若 ${shockTarget.name} 主力价位降价 -${controls.shockPriceCutPct}%，其品牌溢价预计下滑 ${(shockTarget ? round1(controls.shockPriceCutPct * 0.85) : 0)} 分；建议坚守 ${opportunity.band} 主力成交价不盲目跟降，京东端改以「延保 + 场景权益包」保毛利并反抢其核心场景词。`
-    : `点击打开「AI 反制推演」，模拟 ${shockTarget?.name ?? '头部竞品'} 降价或发新品时的京东 7 天应对与品牌季度调向方案。`;
+    ? controls.shockType === 'new_launch'
+      ? `面对 ${shockTarget.name} 新品抢跑，京东端主推现货次日达与对比词截流，抖音端快速发实机对比测评，不拼预售等待期。`
+      : controls.shockType === 'traffic_blitz'
+        ? `面对 ${shockTarget.name} 大促砸投流拉高 CPC，京东主动避开红海大词、死守高意图场景词，同时加码抖音站外种草导流。`
+        : `若 ${shockTarget.name} 降价 -${controls.shockPriceCutPct}%，其溢价预计折损 ${round1(controls.shockPriceCutPct * 0.85)} 分；坚守 ${opportunity.band} 不盲目跟降，以权益包稳价并反抢场景词。`
+    : `点击「AI 反制推演」，针对 ${shockTarget?.name ?? '头部竞品'} 模拟降价、新品抢跑或大促砸广告的 7 天攻防方案。`;
 
   return {
     track,
@@ -309,8 +385,52 @@ export function analyzeCompetition(track: TrackDataset, inputControls?: Partial<
     opportunityBand: opportunity,
     redOceanBand: redOcean,
     jdActions,
+    douyinActions,
     brandActions,
     quickCounterMove,
+  };
+}
+
+export function parseCsvBrands(csvText: string, template: TrackDataset): TrackDataset | null {
+  const lines = csvText.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (lines.length < 3) return null;
+  const rows = lines.slice(1).map(line => line.split(',').map(cell => cell.trim().replace(/^"|"$/g, '')));
+  const brands: BrandInput[] = [];
+  for (let i = 0; i < Math.min(rows.length, 8); i++) {
+    const [name, shortTag, roleRaw, shareStr, priceStr, prodStr, premStr] = rows[i];
+    if (!name) continue;
+    const role = (['self', 'premium', 'balanced', 'value', 'price_war'].includes(roleRaw) ? roleRaw : i === 0 ? 'self' : 'balanced') as BrandInput['role'];
+    const prod = clamp(Number(prodStr) || 65, 0, 100);
+    const prem = clamp(Number(premStr) || 60, 0, 100);
+    const ref = template.brands[i] ?? template.brands[0];
+    brands.push({
+      ...ref,
+      id: i === 0 && role === 'self' ? 'self' : `csv-brand-${i + 1}`,
+      name: name.slice(0, 32),
+      shortTag: (shortTag || (role === 'self' ? '自身' : '竞品')).slice(0, 12),
+      bubbleLabel: name.slice(0, 11),
+      role,
+      marketShare: Math.max(1, Math.min(90, Number(shareStr) || 15)),
+      avgPrice: Math.max(500, Math.round(Number(priceStr) || 9999)),
+      dimensions: {
+        specRatio: prod,
+        featureRarity: prod,
+        slotCoverage: prod,
+        brandMindshare: prem,
+        highEndMix: prem,
+        loyaltyMoat: prem,
+      },
+    });
+  }
+  if (brands.length < 2) return null;
+  if (!brands.some(b => b.role === 'self')) brands[0].role = 'self';
+  return {
+    ...template,
+    id: 'local-csv',
+    name: `${template.name}（本地导入）`,
+    subtitle: '本地 CSV 导入 · 仅浏览器内计算',
+    brands,
+    defaultShockBrandId: brands.find(b => b.role !== 'self')?.id ?? brands[0].id,
   };
 }
 
@@ -353,6 +473,7 @@ export function validateImportedTrack(raw: unknown): TrackDataset | null {
       id: typeof b.id === 'string' && b.id.trim() ? b.id.trim() : `brand-${i + 1}`,
       name: b.name.trim().slice(0, 32),
       shortTag: typeof b.shortTag === 'string' && b.shortTag.trim() ? b.shortTag.trim().slice(0, 12) : (role === 'self' ? '自身' : '竞品'),
+      bubbleLabel: typeof b.bubbleLabel === 'string' && b.bubbleLabel.trim() ? b.bubbleLabel.trim().slice(0, 14) : undefined,
       role,
       marketShare: Math.max(0.5, Math.min(95, Number(b.marketShare) || 15)),
       shareTrend: Math.max(-30, Math.min(30, Number(b.shareTrend) || 0)),
