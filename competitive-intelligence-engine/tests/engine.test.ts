@@ -4,7 +4,7 @@ import { buildSnapshotCounterMove } from '../src/data/countermove-snapshots.ts';
 import { TRACKS } from '../src/data/tracks.ts';
 import { analyzeCompetition, parseCsvBrands, validateImportedTrack } from '../src/model/engine.ts';
 
-test('ProArt 16 Spark default track computes coordinates, proximity labels, whitespace band & 3-lens actions', () => {
+test('ProArt 16 Spark default track computes coordinates, proximity labels, whitespace band & 4-channel actions including Xiaohongshu', () => {
   const proart = TRACKS[0];
   assert.equal(proart.id, 'proart16-spark');
   const analysis = analyzeCompetition(proart);
@@ -13,6 +13,7 @@ test('ProArt 16 Spark default track computes coordinates, proximity labels, whit
   assert.equal(analysis.redOceanBand.band, '15000-22999');
   assert.equal(analysis.jdActions.length, 3);
   assert.equal(analysis.douyinActions.length, 3);
+  assert.equal(analysis.xiaohongshuActions.length, 3);
   assert.equal(analysis.brandActions.length, 3);
 
   const macbook = analysis.evaluated.find(item => item.brand.id === 'macbook-pro')!;
@@ -22,14 +23,23 @@ test('ProArt 16 Spark default track computes coordinates, proximity labels, whit
   assert.ok(analysis.nearestRival.distanceToSelf > 0);
 });
 
-test('3C laptop synthetic track still preserves reproducible coordinates and verdict', () => {
-  const laptop = TRACKS.find(item => item.id === 'laptop-3c')!;
-  const analysis = analyzeCompetition(laptop);
-  assert.equal(analysis.self.productScore, 74.6);
-  assert.equal(analysis.self.premiumScore, 48.2);
-  assert.equal(analysis.self.verdict, 'differentiate');
-  assert.equal(analysis.opportunityBand.band, '5500-6999');
-  assert.equal(analysis.redOceanBand.band, '4000-5499');
+test('all 4 new ASUS/ROG flagship tracks identify accurate whitespace & red-ocean bands', () => {
+  const expected = [
+    { id: 'tx7-pro', selfName: '华硕 天选7 Pro', whitespace: '8000-9999', redOcean: '6000-7999' },
+    { id: 'rog-jueshen', selfName: 'ROG 绝神电竞显示器', whitespace: '3500-5499', redOcean: '1000-1999' },
+    { id: 'rog-azoth', selfName: 'ROG 夜魔客制化键盘', whitespace: '1200-1899', redOcean: '300-699' },
+    { id: 'vivobook16-se', selfName: '华硕 无畏16 SE', whitespace: '4000-4999', redOcean: '3000-3999' },
+  ];
+
+  for (const item of expected) {
+    const track = TRACKS.find(t => t.id === item.id)!;
+    assert.ok(track, `missing track ${item.id}`);
+    const analysis = analyzeCompetition(track);
+    assert.equal(analysis.self.brand.name, item.selfName);
+    assert.equal(analysis.opportunityBand.band, item.whitespace);
+    assert.equal(analysis.redOceanBand.band, item.redOcean);
+    assert.equal(analysis.xiaohongshuActions.length, 3);
+  }
 });
 
 test('three battle shock modes (price_cut, new_launch, traffic_blitz) shift coordinates and playbooks distinctly', () => {
@@ -48,12 +58,13 @@ test('three battle shock modes (price_cut, new_launch, traffic_blitz) shift coor
   assert.match(traffic.jdActions[1].detail, /点击价|长尾词/);
 });
 
-test('all four tracks evaluate cleanly and produce valid snapshot counter-moves', () => {
-  assert.equal(TRACKS.length, 4);
+test('all five monitored tracks evaluate cleanly and produce valid snapshot counter-moves', () => {
+  assert.equal(TRACKS.length, 5);
   for (const track of TRACKS) {
     const analysis = analyzeCompetition(track);
     assert.equal(analysis.evaluated.length, 5);
     assert.equal(analysis.douyinActions.length, 3);
+    assert.equal(analysis.xiaohongshuActions.length, 3);
     for (const moveType of ['price_cut', 'new_launch', 'traffic_blitz'] as const) {
       const snap = buildSnapshotCounterMove(analysis, {
         rivalName: analysis.nearestRival.brand.name,

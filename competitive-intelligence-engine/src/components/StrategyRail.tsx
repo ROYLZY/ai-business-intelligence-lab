@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { VERDICT_LABELS } from '../types';
 import type { CounterMoveResponse, StrategyAnalysis } from '../types';
 
-type Lens = 'all' | 'jd' | 'douyin' | 'brand';
+type Lens = 'all' | 'jd' | 'douyin' | 'xiaohongshu' | 'brand';
 
 export function StrategyRail({
   analysis,
@@ -44,11 +44,12 @@ export function StrategyRail({
       <p className="verdict-reason">{focused.verdictReason}</p>
     </section>
 
-    <div className="apple-segmented quad" role="tablist" aria-label="决策视角切换">
-      <button role="tab" aria-selected={lens === 'all'} onClick={() => setLens('all')}>全域总览</button>
-      <button role="tab" aria-selected={lens === 'jd'} onClick={() => setLens('jd')}>京东货架</button>
-      <button role="tab" aria-selected={lens === 'douyin'} onClick={() => setLens('douyin')}>抖音种草</button>
-      <button role="tab" aria-selected={lens === 'brand'} onClick={() => setLens('brand')}>品牌调向</button>
+    <div className="apple-segmented penta" role="tablist" aria-label="决策视角切换">
+      <button role="tab" aria-selected={lens === 'all'} onClick={() => setLens('all')}>总览</button>
+      <button role="tab" aria-selected={lens === 'jd'} onClick={() => setLens('jd')}>京东</button>
+      <button role="tab" aria-selected={lens === 'douyin'} onClick={() => setLens('douyin')}>抖音</button>
+      <button role="tab" aria-selected={lens === 'xiaohongshu'} onClick={() => setLens('xiaohongshu')}>小红书</button>
+      <button role="tab" aria-selected={lens === 'brand'} onClick={() => setLens('brand')}>品牌</button>
     </div>
 
     {(lens === 'jd' || lens === 'all') && <section className="lens-group">
@@ -70,10 +71,26 @@ export function StrategyRail({
     {(lens === 'douyin' || lens === 'all') && <section className="lens-group">
       <div className="lens-head">
         <h3>抖音内容种草协同</h3>
-        <span>截流回京东</span>
+        <span>爆量回京东</span>
       </div>
       <div className="action-stack">
         {analysis.douyinActions.map(card => <article key={card.title} className="action-card">
+          <div className="action-top">
+            <h4>{card.title}</h4>
+            <span className="anchor-pill mono">{card.metricAnchor}</span>
+          </div>
+          <p>{card.detail}</p>
+        </article>)}
+      </div>
+    </section>}
+
+    {(lens === 'xiaohongshu' || lens === 'all') && <section className="lens-group">
+      <div className="lens-head">
+        <h3>小红书内容种草协同</h3>
+        <span>心智回京东</span>
+      </div>
+      <div className="action-stack">
+        {analysis.xiaohongshuActions.map(card => <article key={card.title} className="action-card">
           <div className="action-top">
             <h4>{card.title}</h4>
             <span className="anchor-pill mono">{card.metricAnchor}</span>

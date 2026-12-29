@@ -285,8 +285,8 @@ export function analyzeCompetition(track: TrackDataset, inputControls?: Partial<
   const whitespaceBox = {
     xMin: 58,
     xMax: 95,
-    yMin: Math.max(18, Math.min(48, Math.round(selfEvaluated.premiumScore - 18))),
-    yMax: Math.min(82, Math.max(58, Math.round(selfEvaluated.premiumScore + 14))),
+    yMin: Math.max(48, Math.min(54, Math.round(selfEvaluated.premiumScore - 16))),
+    yMax: Math.min(86, Math.max(66, Math.round(selfEvaluated.premiumScore + 14))),
     label: '差异化高潜空间',
   };
 
@@ -348,6 +348,32 @@ export function analyzeCompetition(track: TrackDataset, inputControls?: Partial<
     },
   ];
 
+  const xhs = track.xiaohongshuContext ?? {
+    noteAngle: `以「${track.jdContext.heroSpecHighlight}」真实场景长图文测评抢占高潜种草心智，跳出纯比价逻辑`,
+    kocMatrix: `围绕「${track.jdContext.attackSceneKeywords}」铺设真实买家晒单与选型避坑笔记，稳住搜词前排口碑`,
+    searchBridge: `笔记与置顶评论埋入精确型号锚点，把小红书收藏种草流量高效导入京东搜索收口`,
+  };
+
+  const xiaohongshuActions: ActionCard[] = [
+    {
+      title: '1. 高赞图文测评与场景切口',
+      detail: controls.shockEnabled && shockTarget
+        ? `${shockSummary}${xhs.noteAngle}，用真实使用体验与质感细节对冲对手短期扰动。`
+        : xhs.noteAngle,
+      metricAnchor: '收藏率 · 搜词占位',
+    },
+    {
+      title: '2. KOC 真实晒单与选型护城河',
+      detail: xhs.kocMatrix,
+      metricAnchor: `心智锚定 ${opportunity.band}`,
+    },
+    {
+      title: '3. 小红书种草 → 京东搜词收口',
+      detail: xhs.searchBridge,
+      metricAnchor: '站外蓄水 · 京东成交',
+    },
+  ];
+
   const brandActions: ActionCard[] = [
     {
       title: '1. 品牌心智定位调向',
@@ -368,9 +394,9 @@ export function analyzeCompetition(track: TrackDataset, inputControls?: Partial<
 
   const quickCounterMove = controls.shockEnabled && shockTarget
     ? controls.shockType === 'new_launch'
-      ? `面对 ${shockTarget.name} 新品抢跑，京东端主推现货次日达与对比词截流，抖音端快速发实机对比测评，不拼预售等待期。`
+      ? `面对 ${shockTarget.name} 新品抢跑，京东端主推现货次日达与对比词截流，抖音与小红书同步发实机对比测评，不拼预售等待期。`
       : controls.shockType === 'traffic_blitz'
-        ? `面对 ${shockTarget.name} 大促砸投流拉高 CPC，京东主动避开红海大词、死守高意图场景词，同时加码抖音站外种草导流。`
+        ? `面对 ${shockTarget.name} 大促砸投流拉高 CPC，京东主动避开红海大词、死守高意图场景词，同时加码抖音与小红书站外种草导流。`
         : `若 ${shockTarget.name} 降价 -${controls.shockPriceCutPct}%，其溢价预计折损 ${round1(controls.shockPriceCutPct * 0.85)} 分；坚守 ${opportunity.band} 不盲目跟降，以权益包稳价并反抢场景词。`
     : `点击「AI 反制推演」，针对 ${shockTarget?.name ?? '头部竞品'} 模拟降价、新品抢跑或大促砸广告的 7 天攻防方案。`;
 
@@ -386,6 +412,7 @@ export function analyzeCompetition(track: TrackDataset, inputControls?: Partial<
     redOceanBand: redOcean,
     jdActions,
     douyinActions,
+    xiaohongshuActions,
     brandActions,
     quickCounterMove,
   };

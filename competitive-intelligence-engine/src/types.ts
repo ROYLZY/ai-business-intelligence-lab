@@ -61,6 +61,11 @@ export type TrackDataset = {
     creatorProof: string;
     jdHandoff: string;
   };
+  xiaohongshuContext?: {
+    noteAngle: string;
+    kocMatrix: string;
+    searchBridge: string;
+  };
   brandContext: {
     positioningShift: string;
     portfolioPruneTarget: string;
@@ -118,6 +123,7 @@ export type StrategyAnalysis = {
   redOceanBand: PriceBandInsight;
   jdActions: ActionCard[];
   douyinActions: ActionCard[];
+  xiaohongshuActions: ActionCard[];
   brandActions: ActionCard[];
   quickCounterMove: string;
 };

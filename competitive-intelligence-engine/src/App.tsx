@@ -37,14 +37,17 @@ function exportBriefMarkdown(analysis: StrategyAnalysis, aiPlan: CounterMoveResp
     '## 四、抖音内容种草协同建议',
     ...analysis.douyinActions.map(a => `- **${a.title}**（${a.metricAnchor}）：${a.detail}`),
     '',
-    '## 五、品牌长期调向建议',
+    '## 五、小红书内容种草协同建议',
+    ...analysis.xiaohongshuActions.map(a => `- **${a.title}**（${a.metricAnchor}）：${a.detail}`),
+    '',
+    '## 六、品牌长期调向建议',
     ...analysis.brandActions.map(a => `- **${a.title}**（${a.metricAnchor}）：${a.detail}`),
   ];
 
   if (aiPlan) {
     lines.push(
       '',
-      `## 六、Gemini 反制推演（${aiPlan.model} · ${aiPlan.generatedAt}）`,
+      `## 七、Gemini 反制推演（${aiPlan.model} · ${aiPlan.generatedAt}）`,
       `> ${aiPlan.headline}`,
       '',
       '### 京东 7 天应对',
@@ -146,12 +149,12 @@ export function App() {
     </header>
 
     <main className="wrap cockpit">
-      <aside className="glass-panel control-rail" aria-label="赛道与模型控制">
+      <aside className="glass-panel control-rail" aria-label="监测品类与模型控制">
         <section className="rail-block">
           <div className="rail-head">
-            <h2>赛道与案例</h2>
+            <h2>监测品类</h2>
           </div>
-          <div className="track-list" role="listbox" aria-label="选择分析赛道">
+          <div className="track-list" role="listbox" aria-label="选择监测品类">
             {tracks.map(item => <button
               key={item.id}
               className={item.id === track.id ? 'track-btn active' : 'track-btn'}

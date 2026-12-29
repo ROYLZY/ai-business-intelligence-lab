@@ -10,7 +10,7 @@ const PLOT_H = HEIGHT - PAD.top - PAD.bottom;
 
 const toX = (score: number) => PAD.left + (score / 100) * PLOT_W;
 const toY = (score: number) => PAD.top + (1 - score / 100) * PLOT_H;
-const radiusFor = (share: number) => Math.max(20, Math.min(44, 12 + Math.sqrt(share) * 5.4));
+const radiusFor = (share: number) => Math.max(23, Math.min(34, 14 + Math.sqrt(share) * 3.5));
 
 function bubbleStyle(role: EvaluatedBrand['brand']['role']) {
   switch (role) {
