@@ -55,6 +55,22 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  command-center:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: command-center
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: command-center/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
   secret-guard:
     runs-on: ubuntu-latest
     steps:

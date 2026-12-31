@@ -1,12 +1,22 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="合并商智热搜词与京准通关键词，按五维语义为 SKU 匹配可复核的长尾词。">
-  <meta name="theme-color" content="#10151c">
-  <link rel="icon" href="data:,">
-  <title>关键词五维语义决策引擎 · AI Business Intelligence Lab</title>
+  <meta name="description" content="合并商智热搜词与京准通关键词，按五维语义为多 SKU 精准匹配可复核的长尾词并拦截配置互斥冲突。">
+  <meta name="theme-color" content="#f2f5fb">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <title>关键词五维语义决策引擎 · Roy Liu</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('bi-lab-theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch {}
+    })();
+  </script>
 </head>
 <body>
   <div id="root"></div>

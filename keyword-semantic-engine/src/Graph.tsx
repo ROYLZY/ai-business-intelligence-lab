@@ -90,8 +90,8 @@ export function Graph({ rows, sku, selected, onSelect }: { rows: Match[]; sku: S
           </g>
         </g>)}
         <circle cx={mid.x} cy={mid.y} r="25" className="sku-ring" />
-        <circle cx={mid.x} cy={mid.y} r="17" fill="#1f3935" stroke="#a8d6b3" />
-        <text x={mid.x} y={mid.y + 4} fill="#d5efdd" textAnchor="middle" className="center-label">SKU</text>
+        <circle cx={mid.x} cy={mid.y} r="17" className="sku-core" />
+        <text x={mid.x} y={mid.y + 4} textAnchor="middle" className="center-label">SKU</text>
         <text x={mid.x} y={mid.y + 44} textAnchor="middle" className="sku-name">{shorten(sku.title, 21)}</text>
         {clusters.flatMap(cluster => cluster.points.map(node => {
           const isActive = selected === node.row.key;

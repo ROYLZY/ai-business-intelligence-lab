@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AiLexiconDialog } from './AiLexiconDialog';
 import { DEMO, TEMPLATES } from './demo';
 import { Graph } from './Graph';
@@ -113,15 +113,42 @@ function MatchList({ rows, active, select }: { rows: Match[]; active?: string; s
   </table></div>;
 }
 
+function extractSpecBadge(sku: Sku): string {
+  const m = sku.title.match(/(?:128GB|64GB|32GB|16GB|24GB)(?:\s*[+/／]?\s*(?:1TB|2TB|4TB|512GB))?/i);
+  if (m) return m[0].replace(/[／]/g, '/').replace(/\s+/g, ' ').toUpperCase();
+  if (sku.category) return sku.category;
+  return '';
+}
+
+function summarizeOverlap(analysis: Analysis | null): { uniqueCore: number; overlapCore: number } | null {
+  if (!analysis || analysis.bySku.length < 2) return null;
+  const counts = new Map<string, number>();
+  for (const skuRes of analysis.bySku) {
+    for (const row of skuRes.rows.core) {
+      counts.set(row.key, (counts.get(row.key) ?? 0) + 1);
+    }
+  }
+  let overlapCore = 0;
+  for (const n of counts.values()) if (n > 1) overlapCore += 1;
+  return { uniqueCore: counts.size, overlapCore };
+}
+
 function SkuRail({ items, active, result, onSelect }: { items: Sku[]; active: string | undefined;
   result: Analysis | null; onSelect: (id: string) => void }) {
   return <section className="sku-rail" aria-label="SKU 切换">
     <div className="rail-heading"><h2>SKU 清单</h2><span>{items.length} 项</span></div>
     {items.length > 0 ? <div className="sku-items">{items.map(sku => {
       const counts = result?.bySku.find(item => item.sku.id === sku.id)?.counts;
+      const specBadge = extractSpecBadge(sku);
       return <button key={sku.id} className="sku-row" aria-pressed={active === sku.id} onClick={() => onSelect(sku.id)}>
         <span className="sku-square"><Icon name="grid" size={16} /></span>
-        <span className="sku-copy"><strong title={sku.title}>{sku.title}</strong><small>{sku.category || '品类待核'} · {money(sku.price)}</small></span>
+        <span className="sku-copy">
+          <strong title={sku.title}>{sku.title}</strong>
+          <small className="sku-meta-row">
+            {specBadge && <span className="sku-spec-pill">{specBadge}</span>}
+            <span>{money(sku.price)}</span>
+          </small>
+        </span>
         {counts && <span className="sku-hit" title="核心推荐数">{counts.core}</span>}
       </button>;
     })}</div> : <p className="muted empty-rail">导入商品清单后可切换 SKU。</p>}
@@ -129,6 +156,13 @@ function SkuRail({ items, active, result, onSelect }: { items: Sku[]; active: st
 }
 
 export function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem('bi-lab-theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
   const [mode, setMode] = useState<DataMode>('demo');
   const [imports, setImports] = useState<Partial<Record<Slot, SavedImport>>>({});
   const [lookupOpen, setLookupOpen] = useState(false);
@@ -149,6 +183,13 @@ export function App() {
   const [top, setTop] = useState(10);
   const readId = useRef(0);
   const worker = useRef<Worker | null>(null);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f2f5fb' : '#070b14');
+    try { localStorage.setItem('bi-lab-theme', theme); } catch { /* ignore */ }
+  }, [theme]);
 
   const localSkus = (imports.sku?.summary.records ?? []) as Sku[];
   const ready = SLOTS.every(slot => (imports[slot]?.summary.records.length ?? 0) > 0);
@@ -171,6 +212,8 @@ export function App() {
 
   const analysis = mode === 'local' ? localResult : patchedBuiltIn;
   const diff = useMemo(() => (patch?.entries.length && baseAnalysis && analysis ? summarizeDiff(baseAnalysis, analysis) : null), [patch, baseAnalysis, analysis]);
+  const baseOverlap = useMemo(() => summarizeOverlap(baseAnalysis), [baseAnalysis]);
+  const curOverlap = useMemo(() => summarizeOverlap(analysis), [analysis]);
   const gapKeywords = useMemo(() => (currentInputs && baseAnalysis ? collectGapKeywords(currentInputs, baseAnalysis) : []), [currentInputs, baseAnalysis]);
 
   const skus = mode === 'local' ? localSkus : DEMO.sku;
@@ -292,19 +335,36 @@ export function App() {
   const patchCount = patch?.entries.length ?? 0;
 
   return <div className="app">
+    <div className="ambient-backdrop" aria-hidden="true">
+      <span className="orb orb-blue" />
+      <span className="orb orb-emerald" />
+    </div>
     <header className="header"><div className="wrap header-inner">
-      <a className="brand" href="#" aria-label="关键词五维语义决策引擎首页"><span className="lab-mark"><i /><i /></span>
-        <span>AI Business Intelligence Lab</span></a>
-      <span className="header-name">关键词五维语义决策引擎</span>
-      <span className="header-status"><span className={mode === 'local' ? 'live-dot' : 'demo-dot'} />
-        {mode === 'demo' ? '创16 实战案例' : '本地数据'}
-      </span>
+      <div className="brand-group">
+        <a className="back-pill" href="../../">← 作品集</a>
+        <a className="brand" href="#" aria-label="关键词五维语义决策引擎首页">
+          <img className="brand-logo" src="./favicon.svg" width="30" height="30" alt="" />
+          <span className="brand-copy">
+            <strong>关键词五维语义决策引擎</strong>
+            <small>ROY LIU · 04 落词包</small>
+          </span>
+        </a>
+      </div>
+      <div className="header-right">
+        <span className="header-status"><span className={mode === 'local' ? 'live-dot' : 'demo-dot'} />
+          {mode === 'demo' ? '创16 实战案例' : '本地数据'}
+        </span>
+        <button type="button" className="button theme-btn"
+          aria-pressed={theme === 'dark'}
+          onClick={() => setTheme(prev => prev === 'light' ? 'dark' : 'light')}>
+          {theme === 'light' ? '深色玻璃' : '极光浅色'}
+        </button>
+      </div>
     </div></header>
 
     <main className="wrap">
       <section className="page-heading"><div>
-        <h1>SKU 长尾词匹配</h1>
-        <p>用商智热搜和京准通关键词，为每个 SKU 找到能承接的搜索需求。</p>
+        <h1>SKU 长尾词精准分流</h1>
       </div><div className="main-actions">
         <button className={patchCount ? 'button ai-trigger active' : 'button ai-trigger'} onClick={() => setAiOpen(true)}>
           <Icon name="spark" size={14} />AI 补词典{patchCount > 0 && <span className="badge-count">{patchCount}</span>}
@@ -359,7 +419,8 @@ export function App() {
             {patchCount > 0 && diff && <div className="ai-banner" role="status">
               <span className="ai-banner-text">
                 <span className="ai-badge">AI 词典</span>
-                已采纳 {patchCount} 条（{patch?.model}）· 核心推荐 +{diff.addedCore} · 待核验 -{diff.resolvedReview}
+                已采纳 {patchCount} 条（{patch?.model}）· 当前视图核心 +{diff.addedCore} · 待核验 -{diff.resolvedReview}
+                {baseOverlap && curOverlap && ` · 多 SKU 去重覆盖 ${baseOverlap.uniqueCore} → ${curOverlap.uniqueCore} 词 · 跨 SKU 重叠 ${baseOverlap.overlapCore} → ${curOverlap.overlapCore}`}
               </span>
               <span className="ai-banner-actions">
                 <button className="quiet-button" onClick={() => setAiOpen(true)}>管理词典</button>
@@ -391,6 +452,13 @@ export function App() {
         <p>AI 语义词典遵循「AI 提议、规则裁决」：Gemini 仅从未识别原词中提取同义别名，经字面存在与实体边界反幻觉校验，再由人工勾选采纳后进入五维规则重算。</p>
         <p>明确品类、配置、品牌或价格冲突随原因列入排除。缺乏佐证归入待核验。两份表的同词合并为候选，源记录、日期和订单字段各自保留。词级投放数据仅用作历史线索。</p>
       </details>
+      <footer className="site-footer">
+        <span className="footer-brand">
+          <img src="./favicon.svg" alt="" width={20} height={20} />
+          <span>Roy Liu · 关键词五维语义决策引擎 · 创16 案例含脱敏商智/京准通双源词表，4 项互斥与越界负例测试 0 误入</span>
+        </span>
+        <a href="../../">返回作品集首页 ↗</a>
+      </footer>
     </main>
     {lookupOpen && <SkuLookupDialog existing={localSkus} onClose={() => setLookupOpen(false)} onApply={applyLookups} />}
     {aiOpen && <AiLexiconDialog
