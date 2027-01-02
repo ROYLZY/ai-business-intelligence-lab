@@ -7,10 +7,12 @@ import type { Analysis as KeywordAnalysis, Evidence, Sku } from '../../../keywor
 import type {
   AllocatedKeywordItem,
   CampaignBrief,
+  GuardrailCheck,
   IndustrySignal,
   PipelineOutput,
   PlanId,
   PressureConfig,
+  RedTeamCase,
   SkuBudgetAllocation,
   Step1IndustryResult,
   Step2CompetitionResult,
@@ -25,6 +27,7 @@ import {
   marginalStepOf,
   PLAN_LABELS,
   POOL_LABELS,
+  simulateScenario,
 } from './budget.ts';
 import type { BudgetModelInput } from './budget.ts';
 import { PRESET_BUNDLES, PRESSURE_STAGES } from './presets.ts';
@@ -167,11 +170,11 @@ function runStep2Competition(brief: CampaignBrief): Step2CompetitionResult {
   };
 }
 
-function runStep3Budget(
+function buildBudgetInput(
   brief: CampaignBrief,
   step1: Step1IndustryResult,
   step2: Step2CompetitionResult,
-): Step3BudgetResult {
+): { modelInput: BudgetModelInput; basePressure: PressureConfig; effectivePressure: PressureConfig } {
   const bundle = PRESET_BUNDLES[brief.presetId];
   const stageMeta = PRESSURE_STAGES[brief.pressureStage];
   const basePressure: PressureConfig = { ...stageMeta.pressure };
@@ -186,7 +189,7 @@ function runStep3Budget(
     referenceBudget: bundle.referenceBudget,
     days: brief.days,
     roasFloor: brief.roasFloor,
-    utilizationFloor: brief.utilizationFloor,
+    utilizationFloor: Math.max(brief.utilizationFloor, 100 - brief.alignment.maxUnusedPct),
     cpcInflation: bundle.cpcInflation,
     demandCvrBoostPct: step1.handoff.demandCvrBoostPct,
     pressure: effectivePressure,
@@ -194,11 +197,32 @@ function runStep3Budget(
     pools: bundle.pools,
     plans: DEFAULT_PLANS,
   };
+  return { modelInput, basePressure, effectivePressure };
+}
 
+function runStep3Budget(
+  brief: CampaignBrief,
+  step1: Step1IndustryResult,
+  step2: Step2CompetitionResult,
+): { result: Step3BudgetResult; modelInput: BudgetModelInput } {
+  const bundle = PRESET_BUNDLES[brief.presetId];
+  const { modelInput, basePressure, effectivePressure } = buildBudgetInput(brief, step1, step2);
   const { rows, bestPlanId } = evaluateBudgetPlans(modelInput);
-  const chosenId: PlanId = brief.strategyOverride !== 'auto'
-    ? brief.strategyOverride
-    : bestPlanId ?? 'balanced';
+
+  // 根据土豆姐 3 问对齐「原则（roas_first vs gmv_first）」决定自动选择逻辑
+  let autoChosen: PlanId = bestPlanId ?? 'balanced';
+  if (!bestPlanId) {
+    if (brief.alignment.principle === 'roas_first') {
+      autoChosen = [...rows].sort((a, b) => (b.stress.roas ?? 0) - (a.stress.roas ?? 0))[0]?.id ?? 'balanced';
+    } else {
+      autoChosen = [...rows].sort((a, b) => b.base.gmv - a.base.gmv)[0]?.id ?? 'coverage';
+    }
+  } else if (brief.alignment.principle === 'gmv_first') {
+    const eligible = rows.filter(r => r.failures.length === 0);
+    autoChosen = [...eligible].sort((a, b) => b.base.gmv - a.base.gmv)[0]?.id ?? bestPlanId;
+  }
+
+  const chosenId: PlanId = brief.strategyOverride !== 'auto' ? brief.strategyOverride : autoChosen;
   const activeRow = rows.find(r => r.id === chosenId) ?? rows[1];
   const activePlan = DEFAULT_PLANS.find(p => p.id === activeRow.id) ?? DEFAULT_PLANS[1];
   const marginalStep = marginalStepOf(bundle.referenceBudget);
@@ -246,29 +270,32 @@ function runStep3Budget(
   }
 
   return {
-    effectivePressure,
-    basePressure,
-    demandCvrBoostPct: step1.handoff.demandCvrBoostPct,
-    marginalStep,
-    rows,
-    bestPlanId,
-    activeRow,
-    marginalRoas: mRoas,
-    inflectionBudget,
-    planCaps,
-    capSpread,
-    tone,
-    verdictBadge,
-    verdictHeadline,
-    verdictAction,
-    handoff: {
-      jdSearchBudget: Math.round(searchPool.planned),
-      jdSearchDailyBudget: Math.round(searchPool.planned / Math.max(1, brief.days)),
-      jdSearchClicks: Math.round(searchPool.clicks),
-      douyinBudget: Math.round(douyinPool.planned),
-      xiaohongshuBudget: Math.round(xhsPool.planned),
-      retargetingBudget: Math.round(retargetPool.planned),
-      rationale: `京东精准搜索分配 ${fmtWan(searchPool.planned)}（日均 ${fmtWan(searchPool.planned / Math.max(1, brief.days))}）→ 自动拆解至各 SKU 核心投放词包`,
+    modelInput,
+    result: {
+      effectivePressure,
+      basePressure,
+      demandCvrBoostPct: step1.handoff.demandCvrBoostPct,
+      marginalStep,
+      rows,
+      bestPlanId,
+      activeRow,
+      marginalRoas: mRoas,
+      inflectionBudget,
+      planCaps,
+      capSpread,
+      tone,
+      verdictBadge,
+      verdictHeadline,
+      verdictAction,
+      handoff: {
+        jdSearchBudget: Math.round(searchPool.planned),
+        jdSearchDailyBudget: Math.round(searchPool.planned / Math.max(1, brief.days)),
+        jdSearchClicks: Math.round(searchPool.clicks),
+        douyinBudget: Math.round(douyinPool.planned),
+        xiaohongshuBudget: Math.round(xhsPool.planned),
+        retargetingBudget: Math.round(retargetPool.planned),
+        rationale: `京东精准搜索分配 ${fmtWan(searchPool.planned)}（日均 ${fmtWan(searchPool.planned / Math.max(1, brief.days))}）→ 自动拆解至各 SKU 核心投放词包`,
+      },
     },
   };
 }
@@ -297,9 +324,16 @@ function runStep4Keywords(brief: CampaignBrief, step3: Step3BudgetResult): Step4
   const finalStats = summarizeOverlap(finalAnalysis);
 
   const totalSearchBudget = step3.handoff.jdSearchBudget;
-  const skuScoreTotals = finalAnalysis.bySku.map(item =>
-    item.rows.core.reduce((sum, row) => sum + Math.max(1, row.score), 0),
-  );
+  // 根据土豆姐 3 问对齐「目标（flagship_hero vs balanced_scale）」决定旗舰高客单 SKU 加权倾斜
+  const maxSkuPrice = Math.max(...finalAnalysis.bySku.map(item => item.sku.price ?? 0));
+  const skuScoreTotals = finalAnalysis.bySku.map(item => {
+    const raw = item.rows.core.reduce((sum, row) => sum + Math.max(1, row.score), 0);
+    const isFlagship = brief.alignment.focus === 'flagship_hero'
+      && finalAnalysis.bySku.length > 1
+      && (item.sku.price ?? 0) >= maxSkuPrice
+      && maxSkuPrice > 0;
+    return isFlagship ? raw * 1.25 : raw;
+  });
   const grandScoreSum = skuScoreTotals.reduce((a, b) => a + b, 0);
 
   let remainingBudget = totalSearchBudget;
@@ -358,6 +392,9 @@ function runStep4Keywords(brief: CampaignBrief, step3: Step3BudgetResult): Step4
   const overlapNote = finalAnalysis.bySku.length > 1
     ? `多 SKU 去重覆盖 ${baseStats.uniqueCore} → ${finalStats.uniqueCore} 词，跨 SKU 重叠 ${baseStats.overlapCore} → ${finalStats.overlapCore} 词`
     : `共筛选 ${finalStats.uniqueCore} 条高意图核心词`;
+  const focusNote = brief.alignment.focus === 'flagship_hero' && skuAllocations.length > 1
+    ? '（按对齐目标向高客单旗舰 SKU 加权倾斜 +25%）'
+    : '（按全盘均衡走量自然分配）';
 
   return {
     analysis: finalAnalysis,
@@ -370,22 +407,214 @@ function runStep4Keywords(brief: CampaignBrief, step3: Step3BudgetResult): Step4
     allAllocatedCore,
     totalSearchBudget,
     negativeGuardCount,
-    summary: `已承接京东搜索预算 ${fmtWan(totalSearchBudget)} 并自动拆解至 ${skuAllocations.length} 款 SKU；${overlapNote}，拦截 ${negativeGuardCount} 条互斥/冲突词。`,
+    summary: `已承接京东搜索预算 ${fmtWan(totalSearchBudget)} 并拆解至 ${skuAllocations.length} 款 SKU${focusNote}；${overlapNote}，拦截 ${negativeGuardCount} 条互斥/冲突词。`,
   };
+}
+
+function buildRestatement(brief: CampaignBrief, step2: Step2CompetitionResult, step3: Step3BudgetResult): {
+  restatement: string;
+  ambiguityCheck: string;
+} {
+  const principleText = brief.alignment.principle === 'roas_first'
+    ? `冲突时优先守住大促 ROAS ≥ ${brief.roasFloor}× 红线`
+    : `冲突时优先冲刺 GMV 规模、容忍短期效率波动`;
+  const focusText = brief.alignment.focus === 'flagship_hero'
+    ? '预算向高客单旗舰标杆倾斜（+25% 搜索词权重）'
+    : '多 SKU 全盘均衡走量';
+  const restatement = `已对齐本次「${brief.campaignName}」作战契约：总盘 ${fmtWan(brief.budget)} / ${brief.days} 天，主攻 ${step2.handoff.opportunityBand} 空白带；${principleText}，${focusText}；上线 ${brief.alignment.reviewWindowDays} 天后按「大促 ROAS ≥ ${brief.roasFloor}× 且预算溢流 ≤ ${brief.alignment.maxUnusedPct}%」验收。`;
+  const ambiguityCheck = step3.inflectionBudget && brief.budget > step3.inflectionBudget
+    ? `歧义预警：你当前输入的 ${fmtWan(brief.budget)} 已超过 1 万元边际拐点（${fmtWan(step3.inflectionBudget)}），在「冲规模」与「守底线」间存在直接张力，建议先跑一次红队搞崩测试确认抗压极限。`
+    : `边界确认：模型归因 GMV 属于站内/内容模拟归因口径，与财务全店净增量存在差异；${brief.alignment.reviewWindowDays} 天复盘时建议对照真实净成交校验。`;
+  return { restatement, ambiguityCheck };
+}
+
+function buildGuardrails(
+  brief: CampaignBrief,
+  step1: Step1IndustryResult,
+  step2: Step2CompetitionResult,
+  step3: Step3BudgetResult,
+  step4: Step4KeywordResult,
+): GuardrailCheck[] {
+  const unusedPct = step3.activeRow.stress.utilization !== null
+    ? Math.round((1 - step3.activeRow.stress.utilization) * 100)
+    : 100;
+  const searchPool = step3.activeRow.base.pools.find(p => p.id === 'intent_search')!;
+  const stressRoas = step3.activeRow.stress.roas;
+
+  return [
+    {
+      id: 'g-trend',
+      stage: '01 定风向',
+      name: '行业三道准入门禁（≥75分 / ≥2源 / ≥70可靠）',
+      status: step1.verdict === 'act_now' ? 'pass' : 'warn',
+      proof: `实测 ${step1.compositeScore} 分 / ${step1.independentSupports} 独立源 / 可靠度 ${step1.reliabilityScore}`,
+    },
+    {
+      id: 'g-redocean',
+      stage: '02 查竞品',
+      name: '红海价格战避让门禁',
+      status: step2.handoff.opportunityBand !== step2.handoff.redOceanBand ? 'pass' : 'warn',
+      proof: `主推锁定 ${step2.handoff.opportunityBand}，已规避竞品扎堆的 ${step2.handoff.redOceanBand} 红海带`,
+    },
+    {
+      id: 'g-roas',
+      stage: '03 控预算',
+      name: `大促 ROAS 底线（≥ ${brief.roasFloor}×）与溢流上限（≤ ${brief.alignment.maxUnusedPct}%）`,
+      status: stressRoas !== null && stressRoas >= brief.roasFloor && unusedPct <= brief.alignment.maxUnusedPct
+        ? 'pass'
+        : stressRoas !== null && stressRoas >= brief.roasFloor
+          ? 'warn'
+          : 'block',
+      proof: `大促实测 ROAS ${stressRoas?.toFixed(2) ?? '—'}× · 预算溢流 ${unusedPct}%`,
+    },
+    {
+      id: 'g-marginal',
+      stage: '03 控预算',
+      name: '精确 1 万元边际防过投门禁',
+      status: step3.marginalRoas !== null && step3.marginalRoas >= brief.roasFloor ? 'pass' : 'block',
+      proof: `再加 1 万边际 ROI ${step3.marginalRoas?.toFixed(2) ?? '—'}×（建议封顶 ${step3.inflectionBudget ? fmtWan(step3.inflectionBudget) : '—'}）`,
+    },
+    {
+      id: 'g-searchcap',
+      stage: '03 控预算',
+      name: '京东精准搜索池容量防触顶门禁',
+      status: searchPool.capped ? 'block' : searchPool.fillPct >= 85 ? 'warn' : 'pass',
+      proof: `搜索池已消耗 ${searchPool.fillPct}%（计划 ${fmtWan(searchPool.planned)}）`,
+    },
+    {
+      id: 'g-lexicon',
+      stage: '04 落词包',
+      name: '规格互斥与 AI 反幻觉硬拦截',
+      status: 'pass',
+      proof: `已硬拦截 ${step4.negativeGuardCount} 条冲突/互斥词，去重覆盖 ${step4.finalUniqueCore} 词（跨 SKU 重叠 ${step4.finalOverlapCore}）`,
+    },
+  ];
+}
+
+function runRedTeamSuite(
+  brief: CampaignBrief,
+  modelInput: BudgetModelInput,
+  step3: Step3BudgetResult,
+): RedTeamCase[] {
+  const activePlan = DEFAULT_PLANS.find(p => p.id === step3.activeRow.id) ?? DEFAULT_PLANS[1];
+  const baseStressRoas = step3.activeRow.stress.roas ?? 0;
+  const baseStressGmv = step3.activeRow.stress.gmv;
+  const floor = brief.roasFloor;
+
+  // 攻击 1：头号竞品突袭降价 -15%（压低转化 -12%，拉高 CPC +6%）
+  const attack1Input: BudgetModelInput = {
+    ...modelInput,
+    pressure: {
+      cpcUp: modelInput.pressure.cpcUp + 6,
+      cvrDown: Math.min(65, modelInput.pressure.cvrDown + 12),
+      capacityDown: modelInput.pressure.capacityDown,
+    },
+  };
+  const r1 = simulateScenario(attack1Input, activePlan, 'stress');
+  const r1Roas = r1.roas ?? 0;
+  const r1Ok = r1Roas >= floor;
+
+  // 攻击 2：618 极端竞价通胀（CPC +45%、转化 -30%、容量 -25%）
+  const attack2Input: BudgetModelInput = {
+    ...modelInput,
+    pressure: { cpcUp: 45, cvrDown: 30, capacityDown: 25 },
+  };
+  const r2 = simulateScenario(attack2Input, activePlan, 'stress');
+  const r2Roas = r2.roas ?? 0;
+  const r2Cap = locateOptimalCap(attack2Input, activePlan.id);
+  const r2Ok = r2Roas >= floor;
+
+  // 攻击 3：京东精准搜索池流量腰斩（搜索容量 -40%）
+  const attack3Input: BudgetModelInput = {
+    ...modelInput,
+    pools: modelInput.pools.map(p => p.id === 'intent_search'
+      ? { ...p, firstCapacity: Math.round(p.firstCapacity * 0.6), capacity: Math.round(p.capacity * 0.6) }
+      : p),
+  };
+  const r3 = simulateScenario(attack3Input, activePlan, 'base');
+  const r3UnusedPct = modelInput.budget > 0 ? Math.round((r3.unused / modelInput.budget) * 100) : 0;
+  const r3Ok = r3UnusedPct <= brief.alignment.maxUnusedPct;
+
+  // 攻击 4：冲动盲目加预算 +35% 过投测试
+  const boostedBudget = Math.round((modelInput.budget * 1.35) / 10_000) * 10_000;
+  const attack4Input: BudgetModelInput = { ...modelInput, budget: boostedBudget };
+  const r4Marginal = exactMarginalRoas(attack4Input, activePlan, 'base') ?? 0;
+  const r4Ok = r4Marginal >= floor;
+
+  return [
+    {
+      id: 'rt-price-war',
+      title: '红队拷打 1｜头号竞品突袭降价 -15%',
+      attackDesc: '叠加转化下滑 -12% 与点击成本 +6% 冲击当前方案',
+      survived: r1Ok,
+      severity: r1Ok ? 'safe' : r1Roas >= floor * 0.85 ? 'warn' : 'broken',
+      baseMetric: `大促 ROAS ${baseStressRoas.toFixed(2)}×`,
+      attackedMetric: `遭袭 ROAS ${r1Roas.toFixed(2)}×`,
+      impactSummary: `大促归因 GMV 预计回落 ${fmtWan(Math.max(0, baseStressGmv - r1.gmv))}，${r1Ok ? '仍在底线之上' : `已跌破 ${floor}× 红线`}`,
+      fallbackPlan: '坚守高潜空白带不盲目跟降，改用 12 期免息 + 官方延保对冲，并把预算从大词切向小红书真实对比测评。',
+    },
+    {
+      id: 'rt-cpc-spike',
+      title: '红队拷打 2｜大促极端竞价通胀（CPC +45% / 转化 -30%）',
+      attackDesc: '模拟头部品牌全线猛砸大促展位引发的极端流量通胀',
+      survived: r2Ok,
+      severity: r2Ok ? 'safe' : 'broken',
+      baseMetric: `底线 ${floor.toFixed(1)}×`,
+      attackedMetric: `极端 ROAS ${r2Roas.toFixed(2)}×`,
+      impactSummary: r2Ok
+        ? '极端通胀下整盘仍未击穿底线，具备强抗压安全垫'
+        : `方案在此极端工况下击穿 ${floor}× 底线（需紧急控盘至 ${r2Cap ? fmtWan(r2Cap) : '低水位'}）`,
+      fallbackPlan: '立刻触发 Step 4 否定泛词清单停投高价大词，将预算收缩至高意图长尾词与再营销回捞。',
+    },
+    {
+      id: 'rt-search-drop',
+      title: '红队拷打 3｜京东精准搜索流量腰斩（-40%）',
+      attackDesc: '模拟品类自然搜词热度突降，测试搜索池触顶造成的预算浪费',
+      survived: r3Ok,
+      severity: r3Ok ? 'safe' : r3UnusedPct <= 20 ? 'warn' : 'broken',
+      baseMetric: `约定溢流 ≤ ${brief.alignment.maxUnusedPct}%`,
+      attackedMetric: `实测溢流 ${r3UnusedPct}%（${fmtWan(r3.unused)}）`,
+      impactSummary: r3Ok
+        ? `仅产生 ${fmtWan(r3.unused)} 溢流，未突破约定上限`
+        : `将有 ${fmtWan(r3.unused)} 搜索预算花不出去陷入空转，突破 ${brief.alignment.maxUnusedPct}% 验收红线`,
+      fallbackPlan: '一键切换「覆盖优先」配方（抖音 38% + 小红书 27%），把站内溢出预算转入站外种草扩充搜索蓄水池。',
+    },
+    {
+      id: 'rt-overbudget',
+      title: '红队拷打 4｜盲目追加预算 +35%（拉至 ' + fmtWan(boostedBudget) + '）',
+      attackDesc: '检验老板临时加码 35% 预算时，最后一万元究竟赚不赚钱',
+      survived: r4Ok,
+      severity: r4Ok ? 'safe' : 'broken',
+      baseMetric: `当前 1万边际 ${step3.marginalRoas?.toFixed(2) ?? '—'}×`,
+      attackedMetric: `加码后 1万边际 ${r4Marginal.toFixed(2)}×`,
+      impactSummary: r4Ok
+        ? '追加 35% 后边际回报仍高于底线，说明赛道仍处红利扩张期'
+        : `追加 35% 后每多花 1 万仅换回 ${fmtWan(r4Marginal * 10_000)}，已跌穿 ${floor}× 盈亏底线，纯属花冤枉钱`,
+      fallbackPlan: `严守建议封顶拐点 ${step3.inflectionBudget ? fmtWan(step3.inflectionBudget) : '安全水位'}，多余预算转投新拓品线或留存至大促爆发日。`,
+    },
+  ];
 }
 
 export function runFullPipeline(brief: CampaignBrief): PipelineOutput {
   const step1 = runStep1Industry(brief);
   const step2 = runStep2Competition(brief);
-  const step3 = runStep3Budget(brief, step1, step2);
+  const { result: step3, modelInput } = runStep3Budget(brief, step1, step2);
   const step4 = runStep4Keywords(brief, step3);
+  const { restatement, ambiguityCheck } = buildRestatement(brief, step2, step3);
+  const guardrails = buildGuardrails(brief, step1, step2, step3, step4);
+  const redTeam = runRedTeamSuite(brief, modelInput, step3);
+
   return {
     runAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
     brief,
+    restatement,
+    ambiguityCheck,
     step1,
     step2,
     step3,
     step4,
+    guardrails,
+    redTeam,
   };
 }
 
@@ -442,14 +671,16 @@ export function parseUploadedKeywordsCsv(text: string, filename: string): Eviden
 }
 
 export function buildMasterMarkdown(out: PipelineOutput): string {
-  const { brief, step1, step2, step3, step4 } = out;
+  const { brief, step1, step2, step3, step4, guardrails, redTeam } = out;
   const active = step3.activeRow;
+  const statusMark = (s: GuardrailCheck['status']) => s === 'pass' ? '通过' : s === 'warn' ? '预警' : '拦截';
   const lines: string[] = [
-    `# 领航 · 全域营销 AI 决策中枢｜一站式作战方案`,
+    `# Meridian · 经纬｜全域营销一站式作战方案`,
     '',
     `- **战役名称**：${brief.campaignName}`,
     `- **推演时间**：${out.runAt}（全链路确定性引擎可复算）`,
-    `- **输入盘子**：总预算 ${fmtWan(brief.budget)} · 周期 ${brief.days} 天 · 大促 ROAS 底线 ${brief.roasFloor}× · 战况演练：${step2.shockLabel}`,
+    `- **需求复述契约**：${out.restatement}`,
+    `- **边界与歧义提示**：${out.ambiguityCheck}`,
     '',
     `## 总执行摘要（四步闭环联动链）`,
     `1. **01 定风向**：${step1.verdictLabel}（综合分 ${step1.compositeScore} / 独立源 ${step1.independentSupports} / 可靠度 ${step1.reliabilityScore}）→ ${step1.handoff.rationale}`,
@@ -457,22 +688,24 @@ export function buildMasterMarkdown(out: PipelineOutput): string {
     `3. **03 控预算**：优选 **${PLAN_LABELS[active.id]}**，平时归因 GMV ${fmtWan(active.base.gmv)}（ROAS ${active.base.roas?.toFixed(2) ?? '—'}×），大促压力 ROAS ${active.stress.roas?.toFixed(2) ?? '—'}×；精确再加 1 万边际 ROI ${step3.marginalRoas?.toFixed(2) ?? '—'}×，建议封顶 **${step3.inflectionBudget ? fmtWan(step3.inflectionBudget) : '—'}** → ${step3.handoff.rationale}`,
     `4. **04 落词包**：${step4.summary}`,
     '',
-    `## 一、行业趋势研判（Step 1）`,
-    ...step1.topSignals.map(s => `- **${s.title}**（综合 ${s.score} 分 · 来源：${s.source}）：${s.summary}`),
+    `## 一、经营风控硬门禁审计账单`,
+    `| 环节 | 门禁规则 | 状态 | 实证依据 |`,
+    `| --- | --- | --- | --- |`,
+    ...guardrails.map(g => `| ${g.stage} | ${g.name} | ${statusMark(g.status)} | ${g.proof} |`),
     '',
-    `## 二、竞争格局与全域渠道切口（Step 2）`,
-    `- **京东货架**：${step2.handoff.channelHighlights.jd}`,
-    `- **抖音种草**：${step2.handoff.channelHighlights.douyin}`,
-    `- **小红书种草**：${step2.handoff.channelHighlights.xiaohongshu}`,
+    `## 二、红队搞崩极限抗压实证`,
+    `| 红队拷打场景 | 基准口径 | 极限压测结果 | 生存判定 | 应急底牌 |`,
+    `| --- | --- | --- | --- | --- |`,
+    ...redTeam.map(r => `| ${r.title} | ${r.baseMetric} | ${r.attackedMetric} | ${r.survived ? '扛住底线' : '触发击穿'} | ${r.fallbackPlan} |`),
     '',
-    `## 三、四池分账与三策略封顶对比（Step 3）`,
+    `## 三、四池分账与三策略封顶对比`,
     `| 流量池 | 计划分账 | 预计消耗 | 容量已用 | 平时归因 GMV | 平时 ROAS |`,
     `| --- | ---: | ---: | ---: | ---: | ---: |`,
     ...active.base.pools.map(p => `| ${POOL_LABELS[p.id]} | ${fmtWan(p.planned)} | ${fmtWan(p.spend)} | ${p.fillPct}% | ${fmtWan(p.gmv)} | ${p.roas?.toFixed(2) ?? '—'}× |`),
     '',
     `- **三套打法封顶预算上限**：${step3.planCaps.map(c => `${PLAN_LABELS[c.planId]} ${c.budget ? fmtWan(c.budget) : '—'}`).join(' / ')}${step3.capSpread ? `（**策略上限差 ${fmtWan(step3.capSpread)}**）` : ''}`,
     '',
-    `## 四、分 SKU 京东搜索预算拆解与核心词包（Step 4）`,
+    `## 四、分 SKU 京东搜索预算拆解与核心词包`,
     `| SKU ID | 商品名称 | 核心词数 | 分配搜索预算 | 日均预算 | 拦截冲突词 |`,
     `| --- | --- | ---: | ---: | ---: | ---: |`,
     ...step4.skuAllocations.map(a => `| ${a.sku.id} | ${a.sku.title} | ${a.coreCount} | ${fmtWan(a.allocatedBudget)} | ${fmtWan(a.dailyBudget)} | ${a.excludedCount} |`),

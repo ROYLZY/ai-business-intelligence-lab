@@ -10,9 +10,9 @@ import {
   runFullPipeline,
 } from './engine/pipeline';
 import { KEYWORD_CSV_TEMPLATE, PRESET_BUNDLES, PRESSURE_STAGES, SKU_CSV_TEMPLATE } from './engine/presets';
-import type { CampaignBrief, PlanId, PresetId, PressureStage } from './types';
+import type { CampaignBrief, CampaignFocus, DecisionPrinciple, PlanId, PresetId, PressureStage } from './types';
 
-type ViewTab = 'overview' | 'step1' | 'step2' | 'step3' | 'step4';
+type ViewTab = 'overview' | 'redteam' | 'step1' | 'step2' | 'step3' | 'step4';
 const PRESET_LIST: PresetId[] = ['proart16-spark', 'tx7-pro', 'rog-azoth'];
 
 function fmtWan(n: number | null): string {
@@ -46,7 +46,7 @@ export function App() {
   const [tab, setTab] = useState<ViewTab>('overview');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadNotice, setUploadNotice] = useState('');
-  const [animStage, setAnimStage] = useState<number>(4); // 4 = 全部完成
+  const [animStage, setAnimStage] = useState<number>(4);
   const [activeSkuIdx, setActiveSkuIdx] = useState(0);
   const timers = useRef<number[]>([]);
 
@@ -118,8 +118,11 @@ export function App() {
     triggerAnimatedRun();
   }
 
-  const { step1, step2, step3, step4 } = out;
+  const { step1, step2, step3, step4, guardrails, redTeam } = out;
   const activeSkuAlloc = step4.skuAllocations[activeSkuIdx] ?? step4.skuAllocations[0];
+  const passCount = guardrails.filter(g => g.status === 'pass').length;
+  const blockCount = guardrails.filter(g => g.status === 'block').length;
+  const survivedCount = redTeam.filter(r => r.survived).length;
 
   return <div className="cc-app">
     <div className="ambient-backdrop" aria-hidden="true">
@@ -134,8 +137,8 @@ export function App() {
           <a className="brand" href="#">
             <img className="brand-logo" src="./favicon.svg" width={30} height={30} alt="" />
             <span className="brand-copy">
-              <strong>领航 · 全域营销 AI 决策中枢</strong>
-              <small>ROY LIU · 4-IN-1 AUTOMATED PIPELINE</small>
+              <strong>Meridian · 经纬</strong>
+              <small>ROY LIU · 全域营销决策引擎</small>
             </span>
           </a>
         </div>
@@ -159,11 +162,11 @@ export function App() {
     </header>
 
     <main className="wrap cc-main">
-      {/* 1. 统一需求入口控制台 */}
+      {/* 1. 统一需求入口 + 土豆姐 3 问对齐契约 */}
       <section className="glass-panel intake-card" aria-labelledby="intake-title">
         <div className="intake-top">
           <div className="intake-title-wrap">
-            <h1 id="intake-title">一次输入战役需求，自动跑通四步决策</h1>
+            <h1 id="intake-title">先对齐底线，一键跑通四步决策与红队压测</h1>
           </div>
           <div className="preset-pills" role="group" aria-label="实战战役需求包">
             {PRESET_LIST.map(id => {
@@ -241,12 +244,89 @@ export function App() {
             </button>
             <button
               type="button"
+              className="btn-danger-outline"
+              onClick={() => setTab('redteam')}
+            >
+              一键搞崩测试
+            </button>
+            <button
+              type="button"
               className={uploadOpen ? 'btn-secondary active' : 'btn-secondary'}
               aria-expanded={uploadOpen}
               onClick={() => setUploadOpen(o => !o)}
             >
-              {uploadOpen ? '收起需求上传' : '上传自定义需求'}
+              {uploadOpen ? '收起上传' : '上传需求'}
             </button>
+          </div>
+        </div>
+
+        {/* 土豆姐 3 问反向对齐条（原则 / 目标 / 验收）+ 复述确认 */}
+        <div className="align-strip" aria-label="三问需求对齐契约">
+          <div className="align-row">
+            <div className="align-item">
+              <span className="align-k">01 原则 · 冲突怎么选</span>
+              <div className="mini-seg" role="group" aria-label="冲突优先原则">
+                {([
+                  ['roas_first', '守 ROAS 底线优先'],
+                  ['gmv_first', '冲 GMV 规模优先'],
+                ] as [DecisionPrinciple, string][]).map(([val, label]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    aria-pressed={brief.alignment.principle === val}
+                    onClick={() => setBrief(prev => ({ ...prev, alignment: { ...prev.alignment, principle: val } }))}
+                  >{label}</button>
+                ))}
+              </div>
+            </div>
+
+            <div className="align-item">
+              <span className="align-k">02 目标 · 货盘倾斜</span>
+              <div className="mini-seg" role="group" aria-label="货盘主攻方向">
+                {([
+                  ['flagship_hero', '打爆旗舰高客单 (+25%)'],
+                  ['balanced_scale', '多 SKU 均衡走量'],
+                ] as [CampaignFocus, string][]).map(([val, label]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    aria-pressed={brief.alignment.focus === val}
+                    onClick={() => setBrief(prev => ({ ...prev, alignment: { ...prev.alignment, focus: val } }))}
+                  >{label}</button>
+                ))}
+              </div>
+            </div>
+
+            <div className="align-item">
+              <span className="align-k">03 验收 · 复核生死线</span>
+              <div className="align-selects">
+                <select
+                  aria-label="复盘周期"
+                  value={brief.alignment.reviewWindowDays}
+                  onChange={e => setBrief(prev => ({ ...prev, alignment: { ...prev.alignment, reviewWindowDays: Number(e.target.value) } }))}
+                >
+                  <option value={7}>7 天复盘</option>
+                  <option value={14}>14 天复盘</option>
+                </select>
+                <select
+                  aria-label="溢流预算红线"
+                  value={brief.alignment.maxUnusedPct}
+                  onChange={e => setBrief(prev => ({ ...prev, alignment: { ...prev.alignment, maxUnusedPct: Number(e.target.value) } }))}
+                >
+                  <option value={5}>溢流 ≤ 5%</option>
+                  <option value={10}>溢流 ≤ 10%</option>
+                  <option value={15}>溢流 ≤ 15%</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="restate-box" role="status">
+            <span className="restate-tag">系统复述对齐</span>
+            <p>
+              <strong>{out.restatement}</strong>
+              <span className="restate-warn"> {out.ambiguityCheck}</span>
+            </p>
           </div>
         </div>
 
@@ -362,9 +442,10 @@ export function App() {
 
       {/* 3. 视图切换与统一导出栏 */}
       <div className="workspace-bar">
-        <div className="apple-tabs" role="tablist" aria-label="决策中枢视图">
+        <div className="apple-tabs" role="tablist" aria-label="经纬决策视图">
           {([
             ['overview', '作战总览'],
+            ['redteam', `红队搞崩与门禁 (${passCount}/${guardrails.length})`],
             ['step1', '01 行业风向'],
             ['step2', '02 竞争态势'],
             ['step3', '03 预算沙盘'],
@@ -378,17 +459,17 @@ export function App() {
           <button
             type="button"
             className="btn-primary"
-            onClick={() => saveTextFile(`作战总方案-${brief.presetId}.md`, 'text/markdown;charset=utf-8', buildMasterMarkdown(out))}
+            onClick={() => saveTextFile(`经纬作战方案-${brief.presetId}.md`, 'text/markdown;charset=utf-8', buildMasterMarkdown(out))}
           >下载总作战报告 (.md)</button>
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => saveTextFile(`投放词包与预算-${brief.presetId}.csv`, 'text/csv;charset=utf-8', buildAllocatedKeywordsCsv(out))}
+            onClick={() => saveTextFile(`经纬投放词包-${brief.presetId}.csv`, 'text/csv;charset=utf-8', buildAllocatedKeywordsCsv(out))}
           >下载投放词包 (.csv)</button>
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => saveTextFile(`全链路复算快照-${brief.presetId}.json`, 'application/json', JSON.stringify(out, null, 2))}
+            onClick={() => saveTextFile(`经纬复算快照-${brief.presetId}.json`, 'application/json', JSON.stringify(out, null, 2))}
           >导出快照 (.json)</button>
         </div>
       </div>
@@ -417,6 +498,17 @@ export function App() {
             <p>跨 SKU 重叠 {step4.baseOverlapCore} → {step4.finalOverlapCore} · 拦 {step4.negativeGuardCount} 冲突词</p>
           </article>
         </div>
+
+        {/* 风控门禁 + 红队抗崩速览条 */}
+        <section className="glass-panel proof-banner">
+          <div className="proof-summary">
+            <span className={blockCount > 0 ? 'proof-dot fail' : 'proof-dot ok'} />
+            <strong>风控硬门禁：{passCount}/{guardrails.length} 项通过{blockCount > 0 ? `（${blockCount} 项红牌拦截）` : ''}</strong>
+            <span className="sep">·</span>
+            <span>红队 4 场极端拷打：<strong>{survivedCount}/4 扛住底线</strong>，{4 - survivedCount} 场已标出击穿点与应急底牌</span>
+          </div>
+          <button type="button" className="btn-secondary pill" onClick={() => setTab('redteam')}>查看搞崩实证与门禁账单 →</button>
+        </section>
 
         <div className="two-col">
           <section className="glass-panel">
@@ -490,6 +582,56 @@ export function App() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </section>
+      </div>}
+
+      {/* 红队搞崩与硬门禁页 */}
+      {tab === 'redteam' && <div className="overview-stack">
+        <section className="glass-panel detail-panel">
+          <div className="panel-head">
+            <h2>红队搞崩极限抗压实证（4 场恶意边界拷打）</h2>
+            <span className="mono muted">{survivedCount} / {redTeam.length} 场守住底线</span>
+          </div>
+          <div className="redteam-grid">
+            {redTeam.map(item => (
+              <article key={item.id} className={`rt-card sev-${item.severity}`}>
+                <div className="rt-head">
+                  <h3>{item.title}</h3>
+                  <span className={`rt-badge sev-${item.severity}`}>
+                    {item.severity === 'safe' ? '扛住底线' : item.severity === 'warn' ? '临界预警' : '触发击穿'}
+                  </span>
+                </div>
+                <p className="rt-desc">{item.attackDesc}</p>
+                <div className="rt-metrics">
+                  <div><span>常态/基准</span><strong className="mono">{item.baseMetric}</strong></div>
+                  <div><span>极限拷打后</span><strong className="mono">{item.attackedMetric}</strong></div>
+                </div>
+                <p className="rt-impact">{item.impactSummary}</p>
+                <p className="rt-fallback"><strong>应急底牌：</strong>{item.fallbackPlan}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="glass-panel detail-panel">
+          <div className="panel-head">
+            <h2>经营风控硬门禁审计账单（6 道不可绕过卡口）</h2>
+            <span className="mono muted">通过 {passCount} · 预警 {guardrails.filter(g => g.status === 'warn').length} · 拦截 {blockCount}</span>
+          </div>
+          <div className="guard-grid">
+            {guardrails.map(g => (
+              <article key={g.id} className={`guard-card st-${g.status}`}>
+                <div className="guard-head">
+                  <span className="guard-stage">{g.stage}</span>
+                  <span className={`guard-state st-${g.status}`}>
+                    {g.status === 'pass' ? '通过' : g.status === 'warn' ? '预警' : '红牌拦截'}
+                  </span>
+                </div>
+                <h3>{g.name}</h3>
+                <p>{g.proof}</p>
+              </article>
+            ))}
           </div>
         </section>
       </div>}
@@ -658,7 +800,7 @@ export function App() {
     <footer className="wrap site-footer">
       <span className="footer-brand">
         <img src="./favicon.svg" width={20} height={20} alt="" />
-        <span>Roy Liu · 领航全域营销 AI 决策中枢 · 同源复用四套确定性引擎，默认载入脱敏/合成样本，支持本地上传自定义需求包</span>
+        <span>Roy Liu · Meridian 经纬 · 同源复用四套确定性引擎，默认载入脱敏/合成样本，支持本地上传自定义需求包</span>
       </span>
       <a href="../../">返回作品集首页 ↗</a>
     </footer>

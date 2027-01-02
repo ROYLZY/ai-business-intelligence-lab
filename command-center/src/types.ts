@@ -5,6 +5,35 @@ export type PresetId = 'proart16-spark' | 'tx7-pro' | 'rog-azoth';
 export type PoolId = 'intent_search' | 'discovery' | 'xiaohongshu' | 'retargeting';
 export type PlanId = 'coverage' | 'balanced' | 'intent';
 export type PressureStage = 'warmup' | 'launch' | 'promo618';
+export type DecisionPrinciple = 'roas_first' | 'gmv_first';
+export type CampaignFocus = 'flagship_hero' | 'balanced_scale';
+
+export interface AlignmentContract {
+  principle: DecisionPrinciple;     // 原则：冲突时优先守 ROAS 底线还是冲 GMV
+  focus: CampaignFocus;             // 目标：主攻旗舰高客单标杆还是全盘均衡走量
+  reviewWindowDays: number;         // 验收：上线后几天复盘
+  maxUnusedPct: number;             // 验收：允许的最大预算溢流未用比例%
+}
+
+export interface GuardrailCheck {
+  id: string;
+  stage: '01 定风向' | '02 查竞品' | '03 控预算' | '04 落词包';
+  name: string;
+  status: 'pass' | 'warn' | 'block';
+  proof: string;
+}
+
+export interface RedTeamCase {
+  id: string;
+  title: string;
+  attackDesc: string;
+  survived: boolean;
+  severity: 'safe' | 'warn' | 'broken';
+  baseMetric: string;
+  attackedMetric: string;
+  impactSummary: string;
+  fallbackPlan: string;
+}
 
 export interface IndustrySignal {
   id: string;
@@ -63,6 +92,7 @@ export interface CampaignBrief {
   shockType: ShockType;
   shockIntensityPct: number;
   adoptAiLexicon: boolean;
+  alignment: AlignmentContract;
   customIntelNote: string;
   customSkus: Sku[] | null;
   customKeywords: Evidence[] | null;
@@ -228,8 +258,12 @@ export interface Step4KeywordResult {
 export interface PipelineOutput {
   runAt: string;
   brief: CampaignBrief;
+  restatement: string;
+  ambiguityCheck: string;
   step1: Step1IndustryResult;
   step2: Step2CompetitionResult;
   step3: Step3BudgetResult;
   step4: Step4KeywordResult;
+  guardrails: GuardrailCheck[];
+  redTeam: RedTeamCase[];
 }

@@ -9,7 +9,7 @@ import {
 } from '../src/engine/pipeline.ts';
 import { KEYWORD_CSV_TEMPLATE, PRESET_BUNDLES, SKU_CSV_TEMPLATE } from '../src/engine/presets.ts';
 
-test('all 3 preset bundles execute full 4-step pipeline with conserved budget & valid handoffs', () => {
+test('all 3 preset bundles execute full 4-step pipeline with conserved budget, guardrails & red-team proof', () => {
   for (const id of ['proart16-spark', 'tx7-pro', 'rog-azoth'] as const) {
     const brief = PRESET_BUNDLES[id].defaultBrief;
     const out = runFullPipeline(brief);
@@ -18,18 +18,31 @@ test('all 3 preset bundles execute full 4-step pipeline with conserved budget & 
     assert.ok(out.step2.handoff.opportunityBand.length > 0);
     assert.equal(out.step3.marginalStep, 10_000);
     assert.ok(out.step3.capSpread !== null && out.step3.capSpread > 0);
+    assert.equal(out.guardrails.length, 6);
+    assert.equal(out.redTeam.length, 4);
+    assert.ok(out.restatement.includes(brief.campaignName));
 
-    // Step 3 -> Step 4 budget conservation: sum of SKU search budgets equals Step 3 jdSearchBudget
     const sumSkuBudgets = out.step4.skuAllocations.reduce((s, a) => s + a.allocatedBudget, 0);
     assert.equal(sumSkuBudgets, out.step3.handoff.jdSearchBudget);
     assert.ok(out.step4.finalUniqueCore > 0);
 
     const md = buildMasterMarkdown(out);
-    assert.match(md, /领航 · 全域营销 AI 决策中枢/);
-    assert.match(md, /小红书/);
+    assert.match(md, /Meridian · 经纬/);
+    assert.match(md, /经营风控硬门禁审计账单/);
+    assert.match(md, /红队搞崩极限抗压实证/);
     const csv = buildAllocatedKeywordsCsv(out);
     assert.match(csv, /周期建议预算/);
   }
+});
+
+test('3-question alignment focus (flagship_hero vs balanced_scale) shifts Step 4 SKU search budget weight', () => {
+  const baseBrief = PRESET_BUNDLES['proart16-spark'].defaultBrief;
+  const heroOut = runFullPipeline({ ...baseBrief, alignment: { ...baseBrief.alignment, focus: 'flagship_hero' } });
+  const balancedOut = runFullPipeline({ ...baseBrief, alignment: { ...baseBrief.alignment, focus: 'balanced_scale' } });
+
+  const hero128 = heroOut.step4.skuAllocations.find(a => a.sku.id === '100323052965')!.allocatedBudget;
+  const bal128 = balancedOut.step4.skuAllocations.find(a => a.sku.id === '100323052965')!.allocatedBudget;
+  assert.ok(hero128 > bal128, `Expected flagship_hero (${hero128}) > balanced_scale (${bal128})`);
 });
 
 test('upstream competitor shock in Step 2 automatically propagates pressure to Step 3 and alters downstream GMV & inflection', () => {
